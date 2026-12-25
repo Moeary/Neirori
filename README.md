@@ -1,5 +1,4 @@
-<p align="center"><img src="web/public/mark.svg" width="68" alt=""></p>
-<h1 align="center">Neirori</h1>
+<p align="center"><img src="docs/assets/neirori-logo.png" width="440" alt="Neirori"></p>
 <p align="center"><strong>Give a Mandarin or English script a voice, directly in the browser.</strong></p>
 <p align="center"><a href="README_zh.md">简体中文</a> · <a href="#try-the-studio">Studio</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/BENCHMARKS.md">Benchmarks</a> · <a href="docs/HUGGINGFACE_DEPLOY.md">Static Space</a></p>
 

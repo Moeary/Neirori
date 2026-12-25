@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <linearGradient id="iN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="iBand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="iStar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="iSh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1e293b" flood-opacity="0.18"/>
+    </filter>
+    <path id="iLetterN" d="M 72 204 L 78 96 L 178 202 L 184 94" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </defs>
+
+  <g filter="url(#iSh)" transform="translate(128 124) scale(0.84) translate(-128 -128)">
+    <!-- White Die-Cut Sticker Halo -->
+    <g stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff">
+      <path d="M 48 112 C 44 34 212 34 208 112" fill="none" stroke-width="38"/>
+      <rect x="28" y="92" width="32" height="54" rx="16" transform="rotate(-7 44 119)" stroke-width="24"/>
+      <rect x="196" y="92" width="32" height="54" rx="16" transform="rotate(7 212 119)" stroke-width="24"/>
+      <use href="#iLetterN" stroke-width="66"/>
+      <path d="M 212 32 L 218 48 L 234 54 L 218 60 L 212 76 L 206 60 L 190 54 L 206 48 Z" stroke-width="18"/>
+    </g>
+
+    <!-- Warm Dark-Navy Ink Contour -->
+    <g stroke="#1e293b" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 48 112 C 44 34 212 34 208 112" stroke-width="24"/>
+      <use href="#iLetterN" stroke-width="48"/>
+      <rect x="28" y="92" width="32" height="54" rx="16" transform="rotate(-7 44 119)" fill="#34d399" stroke-width="10"/>
+      <rect x="196" y="92" width="32" height="54" rx="16" transform="rotate(7 212 119)" fill="#34d399" stroke-width="10"/>
+    </g>
+
+    <!-- Vibrant Fills -->
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 48 112 C 44 34 212 34 208 112" stroke="url(#iBand)" stroke-width="13"/>
+      <path d="M 72 64 C 108 46 150 46 184 64" stroke="#ffffff" stroke-width="4" opacity="0.68"/>
+      <use href="#iLetterN" stroke="url(#iN)" stroke-width="32"/>
+      <!-- Specular Anime Cel Highlights -->
+      <path d="M 74 152 L 77 106" stroke="#ffffff" stroke-width="6.5" opacity="0.65"/>
+      <path d="M 181 138 L 183 104" stroke="#ffffff" stroke-width="6.5" opacity="0.65"/>
+      <path d="M 102 128 L 148 176" stroke="#ffffff" stroke-width="5.5" opacity="0.6"/>
+      <!-- Inner earpad glossy dots -->
+      <ellipse cx="42" cy="108" rx="4" ry="8" transform="rotate(-7 42 108)" fill="#ffffff" opacity="0.55"/>
+      <ellipse cx="210" cy="108" rx="4" ry="8" transform="rotate(7 210 108)" fill="#ffffff" opacity="0.55"/>
+    </g>
+
+    <!-- Cute Sparkle Star -->
+    <path d="M 212 32 L 218 48 L 234 54 L 218 60 L 212 76 L 206 60 L 190 54 L 206 48 Z"
+          fill="url(#iStar)" stroke="#1e293b" stroke-width="5.5" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,45 +1,8 @@
-// A pleated wave drawn with continuous cubic ribbons. No remote assets.
+// Minimal stroke icon set for the Neirori audio workbench. Zero decorative AI waves.
 export function renderArt() {
-  const el = document.querySelector<HTMLCanvasElement>('#art')!,
-    d = Math.min(devicePixelRatio, 2)
-  const w = el.clientWidth,
-    h = el.clientHeight
-  el.width = w * d
-  el.height = h * d
-  const c = el.getContext('2d')!
-  c.scale((w * d) / 940, (h * d) / 220)
-  for (let j = 0; j < 3; j++) {
-    const g = c.createLinearGradient(0, 0, 920, 40)
-    const colors = [
-      ['#97a7ff00', '#92bafa', '#8178ff', '#724bfa', '#9963f2', '#d395f4', '#ffe3db'],
-      ['#b6afff00', '#b094eb', '#ac8afd', '#8e5ffe', '#663af0', '#7966fc', '#9cbdfa'],
-      ['#fccdf700', '#efa6e9', '#ffaaa5', '#feaf81', '#ff866f', '#eb8fd9', '#fce6fe'],
-    ][j]
-    colors.forEach((s, i) => g.addColorStop(i / 6, s))
-    c.strokeStyle = g
-    for (let i = 0; i <= 108; i++) {
-      const t = i / 108
-      c.globalAlpha = (j === 2 ? 0.39 : 0.49) * Math.pow(Math.sin(t * Math.PI), 0.52)
-      c.lineWidth = j === 2 ? 0.86 : 1.06
-      c.beginPath()
-      c.moveTo(-5, 142 + t * 23)
-      if (!j) {
-        c.bezierCurveTo(120, 220 - 104 * t, 186, 7 + 170 * t, 323, 98 + 27 * t)
-        c.bezierCurveTo(495, 227 - 130 * t, 531, -131 + 219 * t, 683, 63 + 97 * t)
-        c.bezierCurveTo(795, 209 + 42 * t, 801, 139 - 137 * t, 954, 60 + 92 * t)
-      } else if (j === 1) {
-        c.bezierCurveTo(168, 200 - 73 * t, 235, 15 + 83 * t, 387, 85 + 83 * t)
-        c.bezierCurveTo(532, 159 + 104 * t, 559, 163 - 168 * t, 682, 108 - 54 * t)
-        c.bezierCurveTo(790, 55 + 31 * t, 831, 24 + 166 * t, 954, 89 + 30 * t)
-      } else {
-        c.bezierCurveTo(143, 92 + 75 * t, 202, 70 + 32 * t, 345, 160 - 50 * t)
-        c.bezierCurveTo(463, 234 - 84 * t, 553, 69 - 44 * t, 662, 96 + 33 * t)
-        c.bezierCurveTo(766, 122 + 82 * t, 811, 208 - 201 * t, 954, 85 - 20 * t)
-      }
-      c.stroke()
-    }
-  }
+  // Intentionally empty: clean workstation layout without decorative hero canvas.
 }
+
 const paths: Record<string, string> = {
   book: 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
   shield: 'M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9',
@@ -57,10 +20,13 @@ const paths: Record<string, string> = {
   pause: 'M7 5H10V19H7ZM15 5H18V19H15Z',
   stop: 'M6 6H18V18H6Z',
   check: 'M4 12L10 18L20 6',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5Z',
+  sun: 'M12 3V5M12 19V21M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M3 12H5M19 12H21M4.9 19.1L6.3 17.7M17.7 6.3L19.1 4.9M12 8A4 4 0 1 1 12 16A4 4 0 1 1 12 8Z',
 }
+
 export const icon = (name: string) =>
   '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="' +
   (['play', 'pause', 'stop'].includes(name) ? 'currentColor' : 'none') +
-  '" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="' +
+  '" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="' +
   paths[name] +
   '"/></svg>'

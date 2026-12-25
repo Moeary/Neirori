@@ -119,27 +119,36 @@ function count() {
 }
 function draw(x?: Float32Array) {
   const el = $<HTMLCanvasElement>('wave')
-  const w = (el.width = el.clientWidth * 2),
-    h = (el.height = 96),
+  const w = (el.width = Math.max(200, el.clientWidth * 2)),
+    h = (el.height = 72),
     c = el.getContext('2d')!
-  c.lineWidth = 3
-  c.lineCap = 'round'
-  const g = c.createLinearGradient(0, 0, w, 0)
-  g.addColorStop(0, '#7157eb')
-  g.addColorStop(0.55, '#af71f6')
-  g.addColorStop(1, '#ef9472')
-  c.strokeStyle = x ? g : '#d7d4e5'
-  for (let i = 2; i < w; i += 7) {
+  const cs = getComputedStyle(document.documentElement)
+  const idleColor = cs.getPropertyValue('--wave-idle').trim() || '#cbd5e1'
+  const activeColor = cs.getPropertyValue('--wave-active').trim() || '#0284c7'
+  c.clearRect(0, 0, w, h)
+  // Crisp center zero-axis hairline
+  c.strokeStyle = idleColor
+  c.globalAlpha = 0.55
+  c.lineWidth = 1
+  c.beginPath()
+  c.moveTo(0, h / 2)
+  c.lineTo(w, h / 2)
+  c.stroke()
+  c.globalAlpha = 1
+  c.lineWidth = 2.5
+  c.lineCap = 'butt'
+  c.strokeStyle = x ? activeColor : idleColor
+  for (let i = 2; i < w; i += 6) {
     let y = 0
     if (x) {
       for (
         let k = Math.floor(((i - 2) * x.length) / w);
-        k < Math.min(x.length, ((i + 5) * x.length) / w);
+        k < Math.min(x.length, ((i + 4) * x.length) / w);
         k++
       )
         y = Math.max(y, Math.abs(x[k]))
-      y = 43 * Math.min(1, y * 2)
-    } else y = 1 + (0.5 + 0.5 * Math.sin(i * 0.068)) * (6 + 9 * Math.abs(Math.sin(i * 0.13)))
+      y = Math.max(2, (h / 2 - 4) * Math.min(1, y * 1.9))
+    } else y = 2 + (0.5 + 0.5 * Math.sin(i * 0.09)) * (4 + 7 * Math.abs(Math.sin(i * 0.17)))
     c.beginPath()
     c.moveTo(i, h / 2 - y)
     c.lineTo(i, h / 2 + y)
@@ -169,10 +178,14 @@ function renderVoices() {
     const name = stock && !cn ? names[i] : o.name
     const pick = document.createElement('button')
     pick.className = 'pick'
+    const isEnPreset = stock && (i === 2 || i === 3)
+    const badgeCode = stock ? (isEnPreset ? 'EN' : 'ZH') : 'MY'
     pick.innerHTML =
-      '<div class="orb o' +
-      (stock ? i : i % 8) +
-      '"></div><div class="bio"><b></b><small></small></div>'
+      '<div class="vbadge' +
+      (isEnPreset ? ' en' : '') +
+      '">' +
+      badgeCode +
+      '</div><div class="bio"><b></b><small></small></div>'
     pick.querySelector('b')!.textContent = name
     pick.querySelector('small')!.textContent = stock
       ? cn
@@ -546,6 +559,18 @@ $('lang').onclick = () => {
   cn = !cn
   translate()
 }
+let dark = false
+function applyTheme(next: boolean) {
+  dark = next
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  const btn = document.getElementById('theme')
+  if (btn) btn.querySelector('i')!.innerHTML = icon(dark ? 'sun' : 'moon')
+  try {
+    localStorage.setItem('neirori-theme', dark ? 'dark' : 'light')
+  } catch {}
+  draw()
+}
+document.getElementById('theme')?.addEventListener('click', () => applyTheme(!dark))
 $('about').onclick = () => {
   show('newvoice', false)
   set('dtitle', t('about'))
@@ -620,14 +645,21 @@ async function boot() {
       }
     } catch {}
   }
+  try {
+    const savedTheme = localStorage.getItem('neirori-theme')
+    if (savedTheme === 'dark') applyTheme(true)
+  } catch {}
   for (const el of all('[data-icon]')) el.innerHTML = icon(el.dataset.icon!)
+  if (dark) {
+    const tbtn = document.getElementById('theme')
+    if (tbtn) tbtn.querySelector('i')!.innerHTML = icon('sun')
+  }
   const backend = $<HTMLSelectElement>('backend')
   backend.options[1].disabled = !isolated
   backend.options[0].disabled = !(navigator as any).gpu
   backend.value = !(navigator as any).gpu ? (isolated ? 'wasm4' : 'wasm1') : 'webgpu'
   script.value = examples[cn ? 0 : 1]
   renderArt()
-  window.addEventListener('resize', renderArt)
   translate()
   draw()
   sliders()

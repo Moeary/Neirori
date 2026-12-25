@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" fill="none">
+  <defs>
+    <!-- Soft pastel gradients for each letter -->
+    <linearGradient id="gN" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="ge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="55%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+    <linearGradient id="gi1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="55%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="gr1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="55%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="go" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fed7aa"/>
+      <stop offset="55%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="gr2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="55%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="gi2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a5b4fc"/>
+      <stop offset="55%" stop-color="#818cf8"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="gBand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="50%" stop-color="#f472b6"/>
+      <stop offset="100%" stop-color="#fb7185"/>
+    </linearGradient>
+    <linearGradient id="gStar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="stickerShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#1e293b" flood-opacity="0.16"/>
+    </filter>
+
+    <!-- Pure vector letter skeletons with playful Kawaii bounce & tilt -->
+    <g id="wordSkeleton" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- N (playfully tilted -4 deg) -->
+      <path id="pN" d="M 122 204 L 128 92 L 210 202 L 216 90" />
+      <!-- e (clean open upper counter!) -->
+      <path id="pe" d="M 270 162 L 352 154 C 354 114 322 100 292 108 C 262 118 256 156 266 184 C 276 208 316 214 348 196" />
+      <!-- i1 stem -->
+      <path id="pi1" d="M 398 134 L 396 204" />
+      <!-- r1 -->
+      <path id="pr1" d="M 452 126 L 450 204 M 452 152 C 458 124 484 116 508 124" />
+      <!-- o (cute round chubby circle for kawaii face!) -->
+      <path id="po" d="M 594 116 C 632 116 654 142 652 168 C 650 198 624 214 588 212 C 552 210 532 186 534 156 C 536 128 560 116 594 116 Z" />
+      <!-- r2 -->
+      <path id="pr2" d="M 706 126 L 704 204 M 706 152 C 712 124 738 116 762 124" />
+      <!-- i2 stem -->
+      <path id="pi2" d="M 808 134 L 804 204" />
+    </g>
+
+    <!-- Headphone arc perched playfully on top of N -->
+    <g id="headphones" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 106 106 C 102 44 236 40 236 104" fill="none"/>
+    </g>
+  </defs>
+
+  <g filter="url(#stickerShadow)">
+    <!-- LAYER 1: White Die-Cut Sticker Backing -->
+    <g stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff">
+      <!-- Headphone sticker halo -->
+      <path d="M 106 106 C 102 44 236 40 236 104" fill="none" stroke-width="34"/>
+      <rect x="86" y="88" width="26" height="44" rx="13" transform="rotate(-8 99 110)" stroke-width="22"/>
+      <rect x="224" y="86" width="26" height="44" rx="13" transform="rotate(8 237 108)" stroke-width="22"/>
+      <!-- Word sticker halo -->
+      <use href="#wordSkeleton" stroke-width="64"/>
+      <!-- Fill inside 'o' solid white for sticker -->
+      <ellipse cx="593" cy="164" rx="52" ry="44" stroke-width="36"/>
+      <!-- Dot of i1 (sparkle star) halo -->
+      <path d="M 400 64 L 407 84 L 427 91 L 407 98 L 400 118 L 393 98 L 373 91 L 393 84 Z" stroke-width="24"/>
+      <!-- Dot of i2 (cute eighth note) halo -->
+      <ellipse cx="806" cy="96" rx="15" ry="11" transform="rotate(-18 806 96)" stroke-width="24"/>
+      <path d="M 818 92 L 821 52 L 844 62" fill="none" stroke-width="26"/>
+      <!-- Cute mini soundwave equalizer badge at bottom right -->
+      <rect x="650" y="230" width="184" height="36" rx="18" stroke-width="20"/>
+    </g>
+
+    <!-- LAYER 2: Warm Dark-Navy Ink Outline (#1e293b) -->
+    <g stroke="#1e293b" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- Headphone band outline -->
+      <path d="M 106 106 C 102 44 236 40 236 104" stroke-width="20"/>
+      <!-- Word outline -->
+      <use href="#wordSkeleton" stroke-width="46"/>
+      <!-- Fill inside 'o' warm cream so kawaii face sits cleanly inside -->
+      <ellipse cx="593" cy="164" rx="46" ry="38" fill="#fffbeb" stroke="none"/>
+      <!-- Left & right headphone cups outline -->
+      <rect x="86" y="88" width="26" height="44" rx="13" transform="rotate(-8 99 110)" fill="#34d399" stroke-width="9"/>
+      <rect x="224" y="86" width="26" height="44" rx="13" transform="rotate(8 237 108)" fill="#34d399" stroke-width="9"/>
+    </g>
+
+    <!-- LAYER 3: Vibrant Pop-Pastel Letter Fills -->
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- Headphone band fill -->
+      <path d="M 106 106 C 102 44 236 40 236 104" stroke="url(#gBand)" stroke-width="11"/>
+      <path d="M 122 68 C 152 52 192 52 218 68" stroke="#ffffff" stroke-width="3.5" opacity="0.65"/>
+
+      <use href="#pN" stroke="url(#gN)" stroke-width="32"/>
+      <use href="#pe" stroke="url(#ge)" stroke-width="32"/>
+      <use href="#pi1" stroke="url(#gi1)" stroke-width="32"/>
+      <use href="#pr1" stroke="url(#gr1)" stroke-width="32"/>
+      <use href="#po" stroke="url(#go)" stroke-width="32"/>
+      <use href="#pr2" stroke="url(#gr2)" stroke-width="32"/>
+      <use href="#pi2" stroke="url(#gi2)" stroke-width="32"/>
+      <!-- Clean D-shaped counter inside 'e' covering any inner crease -->
+      <path d="M 290 140 C 296 124 320 123 326 138 Z" fill="#ffffff" stroke="#1e293b" stroke-width="6" stroke-linejoin="round"/>
+    </g>
+
+    <!-- LAYER 4: Glossy Anime Cel-Shading Highlights on Letters -->
+    <g stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.62">
+      <path d="M 124 148 L 126 102" stroke-width="6.5"/>
+      <path d="M 213 134 L 215 98" stroke-width="6.5"/>
+      <path d="M 148 124 L 182 168" stroke-width="5.5"/>
+      <path d="M 284 113 C 304 106 326 109 338 122" stroke-width="5.5"/>
+      <path d="M 393 142 L 392 170" stroke-width="6"/>
+      <path d="M 447 136 L 446 168" stroke-width="6"/>
+      <path d="M 472 124 C 482 120 492 120 500 123" stroke-width="5"/>
+      <path d="M 558 127 C 574 118 606 118 624 129" stroke-width="6"/>
+      <path d="M 701 136 L 700 168" stroke-width="6"/>
+      <path d="M 726 124 C 736 120 746 120 754 123" stroke-width="5"/>
+      <path d="M 803 142 L 802 170" stroke-width="6"/>
+    </g>
+
+    <!-- KAWAII FACE inside 'o' -->
+    <g>
+      <!-- Left & right glossy anime eyes -->
+      <ellipse cx="576" cy="161" rx="6.2" ry="8.2" fill="#1e293b"/>
+      <ellipse cx="610" cy="162" rx="6.2" ry="8.2" fill="#1e293b"/>
+      <!-- Eye shine dots -->
+      <circle cx="574" cy="157.5" r="2.4" fill="#ffffff"/>
+      <circle cx="608" cy="158.5" r="2.4" fill="#ffffff"/>
+      <circle cx="578" cy="165" r="1.2" fill="#ffffff" opacity="0.85"/>
+      <circle cx="612" cy="166" r="1.2" fill="#ffffff" opacity="0.85"/>
+      <!-- Cute rosy cheeks -->
+      <ellipse cx="564" cy="171" rx="7" ry="4.2" fill="#fda4af" opacity="0.85"/>
+      <ellipse cx="622" cy="172" rx="7" ry="4.2" fill="#fda4af" opacity="0.85"/>
+      <!-- Tiny happy 'w' cat mouth -->
+      <path d="M 586 171 Q 590 177 593 172 Q 596 177 600 171" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- DOT OF i1: Sparkling Star -->
+    <g>
+      <path d="M 400 64 L 407 84 L 427 91 L 407 98 L 400 118 L 393 98 L 373 91 L 393 84 Z"
+            fill="url(#gStar)" stroke="#1e293b" stroke-width="6.5" stroke-linejoin="round"/>
+      <circle cx="397" cy="86" r="3" fill="#ffffff" opacity="0.85"/>
+    </g>
+
+    <!-- DOT OF i2: Cute Glossy Musical Eighth Note -->
+    <g>
+      <path d="M 818 92 L 821 52 L 844 62" fill="none" stroke="#1e293b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 818 92 L 821 52 L 844 62" fill="none" stroke="#fb7185" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="806" cy="96" rx="15" ry="11" transform="rotate(-18 806 96)" fill="#fb7185" stroke="#1e293b" stroke-width="6.5"/>
+      <ellipse cx="802" cy="92" rx="4.5" ry="2.2" transform="rotate(-18 802 92)" fill="#ffffff" opacity="0.75"/>
+    </g>
+
+    <!-- Floating Kawaii Accents: Tiny Audio Equalizer Pill + Katakana Badge -->
+    <g>
+      <rect x="650" y="230" width="184" height="36" rx="18" fill="#1e293b" stroke="#1e293b" stroke-width="4"/>
+      <!-- Mini acoustic bars -->
+      <g stroke-linecap="round" stroke-width="4.5">
+        <line x1="670" y1="244" x2="670" y2="252" stroke="#38bdf8"/>
+        <line x1="679" y1="239" x2="679" y2="257" stroke="#34d399"/>
+        <line x1="688" y1="242" x2="688" y2="254" stroke="#fb7185"/>
+        <line x1="697" y1="245" x2="697" y2="251" stroke="#fbbf24"/>
+      </g>
+      <text x="712" y="254" fill="#ffffff" font-family="'Yu Gothic UI','Segoe UI',sans-serif" font-weight="800" font-size="16" letter-spacing="2.2">ネイロリ TTS</text>
+    </g>
+
+    <!-- Tiny floating decorative sparkles -->
+    <path d="M 78 60 L 82 70 L 92 74 L 82 78 L 78 88 L 74 78 L 64 74 L 74 70 Z" fill="#38bdf8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M 862 118 L 865 125 L 872 128 L 865 131 L 862 138 L 859 131 L 852 128 L 859 125 Z" fill="#34d399" stroke="#1e293b" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="258" cy="70" r="5.5" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="670" cy="96" r="4.5" fill="#fb7185" stroke="#1e293b" stroke-width="2.5"/>
+  </g>
+</svg>

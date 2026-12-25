@@ -1,8 +1,8 @@
 ---
-title: Neirori Voice Studio
+title: Neirori Voice Workbench
 emoji: 🎙️
-colorFrom: purple
-colorTo: pink
+colorFrom: gray
+colorTo: blue
 sdk: static
 app_file: index.html
 license: cc-by-nc-4.0

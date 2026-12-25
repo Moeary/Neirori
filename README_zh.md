@@ -1,5 +1,4 @@
-<p align="center"><img src="web/public/mark.svg" width="68" alt=""></p>
-<h1 align="center">Neirori</h1>
+<p align="center"><img src="docs/assets/neirori-logo.png" width="440" alt="Neirori"></p>
 <p align="center"><strong>一段声音，一篇中英双语文稿，在浏览器里直接朗读。</strong></p>
 <p align="center"><a href="README.md">English</a> · <a href="#试用声音工作室">工作室</a> · <a href="docs/ARCHITECTURE.md">架构</a> · <a href="docs/BENCHMARKS.md">评测</a> · <a href="docs/HUGGINGFACE_DEPLOY.md">静态部署</a></p>
 

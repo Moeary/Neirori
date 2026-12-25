@@ -3,31 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="./mark.svg" />
-    <title>Neirori · Voice Studio</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="icon" type="image/png" href="./icon.png" />
+    <title>Neirori · Voice Workbench</title>
   </head>
   <body>
-    <header>
+    <header class="topbar">
       <div class="wrap top">
-        <div class="brand"><img src="./mark.svg" alt="" />Neirori</div>
-        <span class="line"></span
-        ><button id="about"><i data-icon="book"></i><span data-t="about"></span></button>
+        <div class="brand">
+          <img src="./mark.svg" alt="Neirori" />
+          <span class="wordmark">Neirori</span>
+          <span class="ver">V1.0</span>
+        </div>
+        <span class="sep"></span>
+        <button id="about" class="navbtn"><i data-icon="book"></i><span data-t="about"></span></button>
         <div class="grow"></div>
-        <span class="local"><i data-icon="shield"></i><span data-t="local"></span></span
-        ><button id="lang"><i data-icon="lang"></i><span></span></button>
+        <span class="local"><i data-icon="shield"></i><span data-t="local"></span></span>
+        <button id="theme" class="iconbtn" title="Toggle theme" aria-label="Toggle theme"><i data-icon="moon"></i></button>
+        <button id="lang" class="navbtn langbtn"><i data-icon="lang"></i><span></span></button>
       </div>
     </header>
-    <section class="hero">
-      <canvas id="art"></canvas>
-      <div class="wrap">
-        <h1 data-t="title"></h1>
-        <p data-t="subtitle"></p>
+    <div class="subbar">
+      <div class="wrap subrow">
+        <p class="subcopy" data-t="subtitle"></p>
+        <div class="grow"></div>
+        <div class="specs">
+          <span>24 kHz</span>
+          <span>ZERO-REF-TEXT</span>
+          <span>ZH / EN</span>
+        </div>
       </div>
-    </section>
-    <main class="wrap">
+    </div>
+    <main class="wrap workbench">
       <div class="left">
-        <section class="card editor">
-          <div class="row">
+        <section class="panel editor">
+          <div class="phead">
             <h2><i data-icon="type"></i><span data-t="script"></span></h2>
             <div class="grow"></div>
             <div class="tabs modes">
@@ -46,7 +56,7 @@
             </div>
           </div>
           <div class="row examples">
-            <span data-t="try"></span><button data-ex="0" data-t="zh"></button
+            <span class="exlabel" data-t="try"></span><button data-ex="0" data-t="zh"></button
             ><button data-ex="1" data-t="en"></button><button data-ex="2" data-t="mix"></button>
             <div class="picker">
               <button id="long">
@@ -59,8 +69,8 @@
             </div>
           </div>
         </section>
-        <section class="card controls">
-          <div class="row settings">
+        <section class="panel controls">
+          <div class="phead settings">
             <h2><i data-icon="tune"></i><span data-t="controls"></span></h2>
             <div class="grow"></div>
             <div class="backend">
@@ -81,25 +91,25 @@
                   <option value="tiny">Tiny · 21.4 MB</option></select
                 ><i data-icon="down"></i></span
             ></label>
-            <div>
+            <div class="field">
               <span data-t="steps"></span>
               <div class="tabs steps">
                 <button id="two">2</button><button id="four" class="on">4</button>
               </div>
             </div>
-            <label
+            <label class="field"
               ><span data-t="speed"></span><output id="sval"></output
               ><input type="range" min="75" max="135" value="100" id="speed"
             /></label>
-            <label
+            <label class="field"
               ><span data-t="tau"></span><output id="tval"></output
               ><input type="range" min="40" max="80" value="50" id="tau"
             /></label>
           </div>
         </section>
       </div>
-      <aside class="card" id="voices">
-        <div class="row">
+      <aside class="panel" id="voices">
+        <div class="phead">
           <h2><i data-icon="waves"></i><span data-t="voice"></span></h2>
           <div class="grow"></div>
           <div class="tabs">
@@ -115,7 +125,7 @@
         <input hidden id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" />
         <small id="consent" data-t="consent"></small>
       </aside>
-      <section class="card transport">
+      <section class="panel transport">
         <div class="row out">
           <button id="play" disabled><i data-icon="play"></i></button>
           <div class="track">
@@ -141,7 +151,7 @@
       ><a href="./presets/NOTICE.txt" target="_blank" data-t="credits"></a>
     </footer>
     <dialog id="dialog">
-      <div class="row">
+      <div class="row dhead">
         <h2 id="dtitle"></h2>
         <div class="grow"></div>
         <button id="close">×</button>
