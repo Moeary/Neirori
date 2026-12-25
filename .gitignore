@@ -18,12 +18,13 @@
 .env*
 *.pem
 *.key
+hf_*/
 hf_release/
+hf_space/
+web/
 artifacts/
 runs/
 data/
-web/public/models/
-web/public/lexicon_bi.json
 .pytest_cache/
 .ruff_cache/
 .DS_Store

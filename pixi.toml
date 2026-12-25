@@ -17,24 +17,25 @@ PYTHONUTF8 = "1"
 PYTHONDONTWRITEBYTECODE = "1"
 OMP_NUM_THREADS = "4"
 [tasks]
-audit = "python tools/audit.py"
-web-pack-hf = "python hf_space/pack.py"
+audit = "python scripts/tools/audit.py"
+build-web = "pixi run -e web build"
+serve = "python -m neirori.serve"
+pack-hf = "python scripts/tools/pack_space.py"
+test = "python scripts/tools/test.py"
 train = "python -m neirori.training.trainer"
 infer = "neirori-cli"
 export-onnx = "python -m neirori.export.browser"
 
 [feature.core.pypi-dependencies]
 torch = "==2.8.0"
-[feature.checks.tasks]
-test = "python tools/test.py"
 [feature.web.dependencies]
 nodejs = "22.*"
 pnpm = "10.*"
 python = "3.12.*"
 [feature.web.tasks]
-install-web = "pnpm --dir web install --frozen-lockfile"
-build = {cmd="pnpm --dir web build",depends-on=["install-web"]}
-preview = "pnpm --dir web start"
+install-web = "pnpm --dir neirori/studio install --frozen-lockfile"
+build = {cmd="pnpm --dir neirori/studio build",depends-on=["install-web"]}
+test-web = {cmd="python -B -m scripts.tools.test_web", depends-on=["build"]}
 [feature.cuda]
 platforms = ["win-64","linux-64"]
 [feature.cuda.pypi-dependencies]
@@ -57,12 +58,12 @@ zhon = ">=2"
 rapidfuzz = ">=3"
 pyloudnorm = ">=0.1.1"
 [feature.eval.tasks]
-prepare = "python -m pipelines.data_prep.prepare"
-annotate = "python -m pipelines.data_prep.annotate"
-benchmark = "python -m pipelines.benchmarks.evaluate"
+prepare = "python -m neirori.pipelines.data_prep.prepare"
+annotate = "python -m neirori.pipelines.data_prep.annotate"
+benchmark = "python -m neirori.pipelines.benchmarks.evaluate"
 [environments]
-default = {features=["core","checks"], solve-group="core"}
-web = {features=["checks","web"],no-default-feature=true}
+default = {features=["core"], solve-group="core"}
+web = {features=["web"],no-default-feature=true}
 train-cuda = ["cuda"]
 train-npu = ["npu"]
 eval = {features=["core","eval"], solve-group="core"}

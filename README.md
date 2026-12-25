@@ -17,18 +17,25 @@ M counts acoustic and vocoder parameters in millions. MB includes each student, 
 
 ## Try the Studio
 
-Install [Pixi](https://pixi.sh/) and place the four unpacked model releases in `hf_release/`, keeping their names from the table. Git contains the source and eight attributed demo voices. Model weights are distributed separately. There is no automatic upload or download of checkpoints.
+Install [Pixi](https://pixi.sh/) and unpack the browser release into `hf_release/browser/`. Alternatively, put Small, Tiny and the vocoder in `hf_release/` under the names in the table. The build assembles the local files. The Base checkpoint is optional for Studio and runs with PyTorch. Git includes the code and eight attributed demo recordings. Weights ship separately.
 
 ```sh
 pixi install
-pixi run python tools/assets.py
-pixi run -e web build
-pixi run -e web preview
+pixi run build-web
+pixi run serve
 ```
 
 Open [the local Studio](http://127.0.0.1:4174/). Choose a preset, paste a script and press **Generate speech**. Try **Long read** to follow each phrase as playback reaches it. You can pause, resume, stop, replay and download the complete recording. **Full audio** waits until all phrases are ready.
 
 You can also drop a file or record an authorized voice. Save a name to keep it in this browser's IndexedDB. The reference cache is reused within one model and backend session. Changing the interface language preserves text and cache. WebGPU is optional. WASM falls back to a single thread without origin isolation. The static package includes all resources required to run on a local server without internet access.
+
+### Repository layout
+
+- [neirori/](neirori/) contains the models, training, export and inference code. It includes [configurations](neirori/configs/) and [data and evaluation pipelines](neirori/pipelines/).
+- [docs/](docs/) covers the architecture, measurements and reproduction. [scripts/](scripts/) holds [tests](scripts/tests/) and [release tools](scripts/tools/).
+- Edit Studio in [neirori/studio/](neirori/studio/). Each build replaces the root `web/` directory and stages verified models, the dictionary and Mel filters. Deploy the entire output directory. Keep manual edits elsewhere. Git ignores `web/` and every `hf_*/` directory.
+
+`neirori-cli serve` and `pixi run serve` share the loopback server. It listens on `127.0.0.1:4174` by default and sets the isolation headers for multithreaded WASM. Override the port or static directory with `--port` or `--directory`.
 
 ### Python and CLI
 
@@ -37,16 +44,16 @@ from neirori import Synthesizer
 import soundfile as sf
 
 voice = Synthesizer(tier="small", backend="onnx")
-voice.set_voice("web/public/presets/lan.wav")
+voice.set_voice("neirori/studio/public/presets/lan.wav")
 wave = voice.speak("晨雾散了。Let's take the ferry.", steps=4, speed=1.0)
 sf.write("speech.wav", wave, voice.sample_rate, subtype="PCM_16")
 ```
 
 ```sh
-pixi run infer "晚安。See you tomorrow." --reference web/public/presets/lan.wav --tier tiny --backend onnx --out night.wav
+pixi run infer "晚安。See you tomorrow." --reference neirori/studio/public/presets/lan.wav --tier tiny --backend onnx --out night.wav
 pixi run test
-pixi run -e web test
-pixi run web-pack-hf
+pixi run -e web test-web
+pixi run pack-hf
 ```
 
 For long scripts or apostrophes in shell arguments, replace the positional text with `--input script.txt` (UTF-8).

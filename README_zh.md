@@ -17,18 +17,25 @@ Neirori 可以用同一个音色朗读普通话、英文或中英混排文章。
 
 ## 试用声音工作室
 
-安装 [Pixi](https://pixi.sh/)，将上表中的四个权重包按原名分别解压到 `hf_release/` 下。Git 仓库提供源码和八段已注明出处的预置录音。预训练权重独立分发，命令不会上传或自动下载权重。
+安装 [Pixi](https://pixi.sh/)，将浏览器权重包解压到 `hf_release/browser/`。如果分开下载，将 Small、Tiny 和声码器三个目录按表中原名放入 `hf_release/`，构建会合并本地文件。Base 仅用于 PyTorch。Git 仓库包含源码与八段已署名的预置音频，权重单独分发。
 
 ```sh
 pixi install
-pixi run python tools/assets.py
-pixi run -e web build
-pixi run -e web preview
+pixi run build-web
+pixi run serve
 ```
 
 打开[本机工作室](http://127.0.0.1:4174/)，选一个音色，填入文本，点**合成语音**。可先试试**长文朗读**，观察高亮如何跟随实际播放位置。途中可以暂停、继续或立即停止。播完后能回放波形、下载整篇 WAV。选择**完整合成**会等全部分句生成后再播放。
 
 也可拖入音频或用麦克风录制已获授权的声音。命名后保存到浏览器本机的 IndexedDB，随时试听、切换或删除。同一模型与后端会复用算过的音色前缀，切换界面语言保留文本和缓存。没有 WebGPU 时可以使用 WASM。托管环境缺少跨源隔离时，WASM 自动回退到单线程。完整静态包可以在无外网的本地服务器上使用。
+
+### 目录与构建
+
+- [neirori/](neirori/) 包含模型、训练、导出和推理代码。[configs/](neirori/configs/) 提供配置，[pipelines/](neirori/pipelines/) 负责数据处理与评测。
+- [docs/](docs/) 收录架构、实测与复现说明。[scripts/](scripts/) 收录 [测试](scripts/tests/) 和 [发布工具](scripts/tools/)。
+- 在 [neirori/studio/](neirori/studio/) 修改网页源码。构建会重建根目录 `web/`，校验并复制模型、词典和 Mel 滤波器。部署时复制整个 `web/` 即可。请勿在此保存手工修改。Git 忽略 `web/` 和所有 `hf_*/` 目录。
+
+`neirori-cli serve` 与 `pixi run serve` 共用本地服务，默认监听 `127.0.0.1:4174`，已配置多线程 WASM 所需的隔离响应头。可用 `--port` 和 `--directory` 指定端口和静态目录。
 
 ### Python 与命令行
 
@@ -37,16 +44,16 @@ from neirori import Synthesizer
 import soundfile as sf
 
 voice = Synthesizer(tier="small", backend="onnx")
-voice.set_voice("web/public/presets/lan.wav")
+voice.set_voice("neirori/studio/public/presets/lan.wav")
 wave = voice.speak("晨雾散了。Let's take the ferry.", steps=4, speed=1.0)
 sf.write("speech.wav", wave, voice.sample_rate, subtype="PCM_16")
 ```
 
 ```sh
-pixi run infer "晚安。See you tomorrow." --reference web/public/presets/lan.wav --tier tiny --backend onnx --out night.wav
+pixi run infer "晚安。See you tomorrow." --reference neirori/studio/public/presets/lan.wav --tier tiny --backend onnx --out night.wav
 pixi run test
-pixi run -e web test
-pixi run web-pack-hf
+pixi run -e web test-web
+pixi run pack-hf
 ```
 
 遇到长文或含英文单引号的句子，可将命令行里的文本参数换成 `--input script.txt`，文件使用 UTF-8 编码。

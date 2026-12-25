@@ -1,8 +1,8 @@
 # Publish a static studio
 
-1. Obtain the release files from the maintainer. Source checkouts deliberately exclude weights. Keep the four model directories under `hf_release/`. To reconstruct the web assets from the release, run `pixi run python tools/assets.py`. A preassembled checkout already has the assets.
-2. Run `pixi run -e web build` and `pixi run -e web test` with Google Chrome installed. `pixi run -e web preview` serves only the built directory on loopback, port 4174.
-3. Run `pixi run web-pack-hf`. It creates `hf_release/space/` and `hf_release/Neirori-Static-Space.zip`. The directory root contains index.html, README.md with [Static Space metadata](https://huggingface.co/docs/hub/spaces-config-reference), model files, local WASM, presets, licenses and checksums.
+1. Place the combined browser release in `hf_release/browser/` or unpack the Small, Tiny and vocoder releases under their original directory names in `hf_release/`. Weights are separate from the source tree.
+2. Run `pixi run build-web`. Vite compiles [Studio](../neirori/studio/) into the disposable root `web/` folder. The build validates both graph manifests and stages the shared vocoder, lexicon and Mel filters. Run `pixi run -e web test-web` with Chrome installed. Use `pixi run serve` for the loopback preview on port 4174.
+3. Run `pixi run pack-hf`. The [packager](../scripts/tools/pack_space.py) copies the site and the [Space template](../scripts/tools/space_readme.md) into `hf_release/space/` and produces `hf_release/Neirori-Static-Space.zip`. The archive root includes index.html, README.md with [Static Space metadata](https://huggingface.co/docs/hub/spaces-config-reference), local WASM, voice presets, model assets, license notices and checksums.
 4. Create a **Static** Space and upload the contents of that directory at the repository root. No build command, Python server, token or external inference API is required. Packaging performs no upload. Use large-file storage where required by your host.
 
 ### Paths and isolation
@@ -24,4 +24,4 @@ IndexedDB persists only references the user saves. Removing a voice deletes the 
 
 ### Package all model releases
 
-A maintainer with the four original local model folders can run `pixi run python tools/assets.py`, `pixi run web-pack-hf`, then `pixi run python tools/release.py`. The final command checks tensor counts, compares graphs and compressed assets, adds the cards, and hashes every release file. Rerun it after changes to the distributed files. The Space folder and ZIP are standalone. The model folders are intended for separate Hub repositories.
+A maintainer with the four original local model folders can run `pixi run build-web`, `pixi run pack-hf`, then `pixi run python scripts/tools/release.py`. The final command checks tensor counts, compares graphs and compressed assets, adds the cards, and hashes every release file. Rerun it after changes to the distributed files. The Space folder and ZIP are standalone. The model folders are intended for separate Hub repositories.

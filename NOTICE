@@ -6,6 +6,9 @@ under Apache-2.0. V1 pretrained weights, including converted derivatives,
 are supplied for noncommercial use under CC BY-NC 4.0. See LICENSE and
 LICENSE-WEIGHTS. These grants do not replace rights held by other parties.
 
+Studio paths below refer to the source checkout. In a compiled site,
+use presets/ and licenses/ directly under the site root.
+
 Training data and demonstration audio
 * Emilia and Emilia-YODAS, Amphion team, CC BY-NC 4.0.
   https://huggingface.co/datasets/amphion/Emilia-Dataset
@@ -16,21 +19,21 @@ Training data and demonstration audio
   LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus. CC BY 4.0.
   https://www.openslr.org/141/
 * Six edited AISHELL-3 training clips and two edited LibriTTS-R training
-  clips ship with Studio. See web/public/presets/NOTICE.txt, voices.json
+  clips ship with Studio. See neirori/studio/public/presets/NOTICE.txt, voices.json
   and the adjacent licenses for original IDs, modifications and attribution.
   Display names are aliases. No endorsement is implied.
 
 Language resources and runtime
 * CMU Pronouncing Dictionary, Carnegie Mellon University, BSD-style license.
   https://github.com/cmusphinx/cmudict. First pronunciations packed into a
-  compact alphabet. Full terms in web/public/licenses/cmudict.txt.
+  compact alphabet. Full terms in neirori/studio/public/licenses/cmudict.txt.
 * pypinyin, mozillazg and contributors, MIT. Dictionary entries transformed
   for word matching, pronunciation and tone sandhi.
   https://github.com/mozillazg/python-pinyin
-  See web/public/licenses/pypinyin.txt.
+  See neirori/studio/public/licenses/pypinyin.txt.
 * ONNX Runtime Web, Microsoft and contributors, MIT.
   https://github.com/microsoft/onnxruntime
-  See web/public/licenses/onnxruntime.txt. Additional runtime notices are
+  See neirori/studio/public/licenses/onnxruntime.txt. Additional runtime notices are
   retained alongside the static build.
 * Vocos, Hubert Siuzdak, MIT. https://github.com/gemelo-ai/vocos
   The compact decoder uses an independent implementation of the backbone,

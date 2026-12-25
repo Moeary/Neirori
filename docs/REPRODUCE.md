@@ -9,9 +9,9 @@ The public checkpoints contain inference weights. They omit optimizer state, los
 Place the unpacked Hub snapshots under `hf_release/` without renaming them. Base needs `Neirori-V1-Base/model.safetensors`. The students need `Neirori-V1-Small/` and `Neirori-V1-Tiny/` with `model.safetensors` and `onnx/` under each. Supply both `model.safetensors` and `vocos_tiny.onnx` under `Neirori-Vocos-Tiny-V1/`. The browser-only release is a separate `browser/` tree. Verify each manifest before use.
 
 ```sh
-pixi run python tools/assets.py
+pixi run build-web
 pixi run test
-pixi run -e web test
+pixi run -e web test-web
 pixi run audit
 ```
 
@@ -37,7 +37,7 @@ Annotation needs `metrics/seaco`, `metrics/wav2vec2`, `metrics/wavlm-base-plus-s
 
 ```sh
 pixi run python -m neirori.training.perceptual data/corpus runs/mel --speaker metrics/pretrained_eres2net.ckpt --device cpu
-pixi run train --config configs/train/base_bilingual.yaml --data data/corpus --out runs/base --perceptual runs/mel/mel-015000.pt --device cpu --batch 1
+pixi run train --config neirori/configs/train/base_bilingual.yaml --data data/corpus --out runs/base --perceptual runs/mel/mel-015000.pt --device cpu --batch 1
 ```
 
 Use `--init` with a compatible acoustic checkpoint to warm-start. A new optimizer and EMA are created. Omit it for random initialization or teacher-guided student pruning. To restore optimizer, EMA and schedule, use `--resume` with the same configuration, teacher inputs, batch size, stage and worker count. For distributed training substitute `pixi run -e train-cuda torchrun --standalone --nproc-per-node=2 -m neirori.training.trainer` for `pixi run train` and pass `--device cuda --bf16` in place of the CPU device. Use `train-npu` and `--device npu` on a compatible Ascend host. Batch size is per process. Only use devices allocated to you.
@@ -45,8 +45,8 @@ Use `--init` with a compatible acoustic checkpoint to warm-start. A new optimize
 The released Base continued the original Mandarin model for 28,000 bilingual steps. Small used 15,000 recovery steps and 5,000 Reflow steps. The final Tiny started from the 15,000-step recovery checkpoint, received another 40,000 recovery steps with Small as assistant and 65% Mandarin sampling, then 8,000 Reflow steps. Its original 5,000-step Reflow branch is the early result in the benchmark table.
 
 ```sh
-pixi run train --config configs/train/distill_small.yaml --data data/corpus --out runs/small-a --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage A --batch 1
-pixi run train --config configs/train/distill_small.yaml --data data/corpus --out runs/small-b --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage B --init runs/small-a/small-A-00015000.pt --cache runs/trajectories --batch 1
+pixi run train --config neirori/configs/train/distill_small.yaml --data data/corpus --out runs/small-a --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage A --batch 1
+pixi run train --config neirori/configs/train/distill_small.yaml --data data/corpus --out runs/small-b --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage B --init runs/small-a/small-A-00015000.pt --cache runs/trajectories --batch 1
 ```
 
 For Tiny change the first recipe to `pretrain_tiny.yaml`. Then use `distill_tiny.yaml` stage A with `--init` pointing to the initial Tiny A checkpoint and `--assistant` pointing to the Small A checkpoint. Use the extended Tiny A checkpoint for stage B. Keep Base as the 16-step trajectory teacher. The optional cache stores up to about 99,840 endpoint pairs keyed to the dataset, worker and teacher. Regenerate after changing any input features. Every fourth batch is real speech. The others alternate two and four differentiable steps. The portable sampler matches the mixture in expectation, without a minimum number of unique clusters per replay pool.
@@ -86,7 +86,7 @@ pixi run -e eval benchmark seed-en gt --data data/seed --metrics metrics --out r
 pixi run -e eval benchmark seed-zh small --data data/seed --metrics metrics --out runs/zh-small
 pixi run -e eval benchmark seed-zh tiny --data data/seed --metrics metrics --out runs/zh-tiny
 pixi run -e eval benchmark cv3 tiny --data data/cv3 --metrics metrics --out runs/cv3-tiny
-pixi run python -m pipelines.benchmarks.bootstrap runs/zh-tiny/scores.jsonl runs/zh-small/scores.jsonl
+pixi run python -m neirori.pipelines.benchmarks.bootstrap runs/zh-tiny/scores.jsonl runs/zh-small/scores.jsonl
 ```
 
 Repeat the Seed command with `base`, `small` and `tiny` for both languages, then repeat CV3 for Small. Each run writes a new directory. The verification pass enforces expected row counts, unique keys and in-tree audio paths. Record the exact evaluator and model revisions with the results. Compare the ground-truth rows before interpreting model scores. The runner emits rates as fractions. Multiply by 100 for percentages. Keep generated evaluation audio and per-item records private.

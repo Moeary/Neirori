@@ -1,0 +1,18 @@
+{
+  "name": "neirori-studio",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tsc --noEmit && python ../../scripts/tools/assets.py --check && vite build && python ../../scripts/tools/assets.py --install",
+    "test": "node ../../scripts/tests/dsp.mjs && node ../../scripts/tests/frontend.mjs && node ../../scripts/tests/chrome.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.23.2"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.2.2",
+    "playwright-core": "1.56.1"
+  }
+}

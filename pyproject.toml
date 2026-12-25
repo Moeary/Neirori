@@ -1,6 +1,6 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "neirori"
@@ -13,11 +13,20 @@ dependencies = ["numpy>=1.26,<2.3","scipy>=1.13","soundfile>=0.12","safetensors>
 [project.scripts]
 neirori-cli = "neirori.infer.cli:main"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/neirori"]
-[tool.hatch.build.targets.wheel.force-include]
-"web/public/licenses" = "neirori/licenses"
-"NOTICE" = "neirori/NOTICE"
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["neirori*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+neirori = [
+  "audio/mel.f32", "frontend/lexicon.json.gz", "configs/*/*.yaml",
+  "studio/public/presets/*.wav", "studio/public/presets/*.txt",
+  "studio/public/presets/voices.json", "studio/public/licenses/*.txt",
+]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["scripts/tests"]
+
+[tool.ruff]
+cache-dir = ".pixi/ruff-cache"
