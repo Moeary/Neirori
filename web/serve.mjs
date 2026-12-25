@@ -11,6 +11,7 @@ export function serve(port = 0, isolate = true) {
     css: 'text/css',
     json: 'application/json',
     svg: 'image/svg+xml',
+    png: 'image/png',
     wasm: 'application/wasm',
     wav: 'audio/wav',
     txt: 'text/plain;charset=utf-8',
