@@ -120,35 +120,34 @@ function count() {
 function draw(x?: Float32Array) {
   const el = $<HTMLCanvasElement>('wave')
   const w = (el.width = Math.max(200, el.clientWidth * 2)),
-    h = (el.height = 72),
+    h = (el.height = 68),
     c = el.getContext('2d')!
   const cs = getComputedStyle(document.documentElement)
-  const idleColor = cs.getPropertyValue('--wave-idle').trim() || '#cbd5e1'
-  const activeColor = cs.getPropertyValue('--wave-active').trim() || '#0284c7'
+  const idleColor = cs.getPropertyValue('--wave-idle').trim() || '#d5cfc3'
+  const activeColor = cs.getPropertyValue('--wave-active').trim() || '#1f1d1a'
   c.clearRect(0, 0, w, h)
-  // Crisp center zero-axis hairline
   c.strokeStyle = idleColor
-  c.globalAlpha = 0.55
+  c.globalAlpha = 0.7
   c.lineWidth = 1
   c.beginPath()
   c.moveTo(0, h / 2)
   c.lineTo(w, h / 2)
   c.stroke()
   c.globalAlpha = 1
-  c.lineWidth = 2.5
+  c.lineWidth = 2
   c.lineCap = 'butt'
   c.strokeStyle = x ? activeColor : idleColor
-  for (let i = 2; i < w; i += 6) {
+  for (let i = 2; i < w; i += 5) {
     let y = 0
     if (x) {
       for (
         let k = Math.floor(((i - 2) * x.length) / w);
-        k < Math.min(x.length, ((i + 4) * x.length) / w);
+        k < Math.min(x.length, ((i + 3) * x.length) / w);
         k++
       )
         y = Math.max(y, Math.abs(x[k]))
-      y = Math.max(2, (h / 2 - 4) * Math.min(1, y * 1.9))
-    } else y = 2 + (0.5 + 0.5 * Math.sin(i * 0.09)) * (4 + 7 * Math.abs(Math.sin(i * 0.17)))
+      y = Math.max(1.5, (h / 2 - 4) * Math.min(1, y * 1.9))
+    } else y = 1.5 + (0.5 + 0.5 * Math.sin(i * 0.08)) * (3 + 6 * Math.abs(Math.sin(i * 0.15)))
     c.beginPath()
     c.moveTo(i, h / 2 - y)
     c.lineTo(i, h / 2 + y)

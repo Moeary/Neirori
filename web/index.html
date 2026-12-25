@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" type="image/png" href="./icon.png" />
-    <title>Neirori · Voice Workbench</title>
+    <title>Neirori · Voice Studio</title>
   </head>
   <body>
     <header class="topbar">
@@ -12,143 +12,147 @@
         <div class="brand">
           <img src="./icon.png" alt="Neirori" />
           <span class="wordmark">Neirori</span>
-          <span class="ver">V1.0</span>
+          <span class="submark" data-t="subtitle"></span>
         </div>
-        <span class="sep"></span>
-        <button id="about" class="navbtn"><i data-icon="book"></i><span data-t="about"></span></button>
         <div class="grow"></div>
-        <span class="local"><i data-icon="shield"></i><span data-t="local"></span></span>
+        <span class="local"><span data-t="local"></span></span>
+        <span class="dot" aria-hidden="true">·</span>
+        <button id="about" class="linkbtn"><span data-t="about"></span></button>
         <button id="theme" class="iconbtn" title="Toggle theme" aria-label="Toggle theme"><i data-icon="moon"></i></button>
-        <button id="lang" class="navbtn langbtn"><i data-icon="lang"></i><span></span></button>
+        <button id="lang" class="linkbtn langbtn"><span></span></button>
       </div>
     </header>
-    <div class="subbar">
-      <div class="wrap subrow">
-        <p class="subcopy" data-t="subtitle"></p>
-        <div class="grow"></div>
-        <div class="specs">
-          <span>24 kHz</span>
-          <span>ZERO-REF-TEXT</span>
-          <span>ZH / EN</span>
-        </div>
-      </div>
-    </div>
-    <main class="wrap workbench">
-      <div class="left">
-        <section class="panel editor">
-          <div class="phead">
-            <h2><i data-icon="type"></i><span data-t="script"></span></h2>
+
+    <main class="wrap studio">
+      <div class="col-main">
+        <section class="block editor">
+          <div class="bhead">
+            <h2 data-t="script"></h2>
             <div class="grow"></div>
             <div class="tabs modes">
-              <button id="stream" class="on">
-                <i data-icon="pulse"></i><span data-t="stream"></span></button
-              ><button id="full" data-t="full"></button>
+              <button id="stream" class="on"><span data-t="stream"></span></button>
+              <button id="full" data-t="full"></button>
             </div>
           </div>
+
           <div class="writing">
             <textarea id="script" maxlength="16000" spellcheck="false"></textarea>
             <div id="reading" hidden></div>
             <div class="row tools">
-              <button id="clear"><i data-icon="trash"></i><span data-t="clear"></span></button>
+              <button id="clear"><span data-t="clear"></span></button>
               <div class="grow"></div>
               <span id="count"></span>
             </div>
           </div>
+
           <div class="row examples">
-            <span class="exlabel" data-t="try"></span><button data-ex="0" data-t="zh"></button
-            ><button data-ex="1" data-t="en"></button><button data-ex="2" data-t="mix"></button>
+            <span class="exlabel" data-t="try"></span>
+            <button data-ex="0" data-t="zh"></button>
+            <button data-ex="1" data-t="en"></button>
+            <button data-ex="2" data-t="mix"></button>
             <div class="picker">
-              <button id="long">
-                <i data-icon="book"></i><span data-t="long"></span><i data-icon="down"></i>
-              </button>
+              <button id="long"><span data-t="long"></span><i data-icon="down"></i></button>
               <div id="menu" hidden>
-                <button data-ex="3" data-t="zh"></button><button data-ex="4" data-t="en"></button
-                ><button data-ex="5" data-t="mix"></button>
+                <button data-ex="3" data-t="zh"></button>
+                <button data-ex="4" data-t="en"></button>
+                <button data-ex="5" data-t="mix"></button>
               </div>
             </div>
           </div>
         </section>
-        <section class="panel controls">
-          <div class="phead settings">
-            <h2><i data-icon="tune"></i><span data-t="controls"></span></h2>
+
+        <section class="block controls">
+          <div class="bhead settings">
+            <h2 data-t="controls"></h2>
             <div class="grow"></div>
             <div class="backend">
-              <b></b
-              ><select id="backend">
+              <b></b>
+              <select id="backend">
                 <option value="webgpu">WebGPU</option>
                 <option value="wasm4">WASM ×4</option>
-                <option value="wasm1">WASM ×1</option></select
-              ><i data-icon="down"></i>
+                <option value="wasm1">WASM ×1</option>
+              </select>
+              <i data-icon="down"></i>
             </div>
           </div>
           <div class="grid">
-            <label class="model"
-              ><span data-t="model"></span
-              ><span class="select"
-                ><select id="tier">
+            <label class="model">
+              <span class="flabel" data-t="model"></span>
+              <span class="select">
+                <select id="tier">
                   <option value="small">Small · 33.2 MB</option>
-                  <option value="tiny">Tiny · 21.4 MB</option></select
-                ><i data-icon="down"></i></span
-            ></label>
+                  <option value="tiny">Tiny · 21.4 MB</option>
+                </select>
+                <i data-icon="down"></i>
+              </span>
+            </label>
             <div class="field">
-              <span data-t="steps"></span>
+              <span class="flabel" data-t="steps"></span>
               <div class="tabs steps">
-                <button id="two">2</button><button id="four" class="on">4</button>
+                <button id="two">2</button>
+                <button id="four" class="on">4</button>
               </div>
             </div>
-            <label class="field"
-              ><span data-t="speed"></span><output id="sval"></output
-              ><input type="range" min="75" max="135" value="100" id="speed"
-            /></label>
-            <label class="field"
-              ><span data-t="tau"></span><output id="tval"></output
-              ><input type="range" min="40" max="80" value="50" id="tau"
-            /></label>
+            <label class="field">
+              <span class="flabel" data-t="speed"></span><output id="sval"></output>
+              <input type="range" min="75" max="135" value="100" id="speed" />
+            </label>
+            <label class="field">
+              <span class="flabel" data-t="tau"></span><output id="tval"></output>
+              <input type="range" min="40" max="80" value="50" id="tau" />
+            </label>
           </div>
         </section>
       </div>
-      <aside class="panel" id="voices">
-        <div class="phead">
-          <h2><i data-icon="waves"></i><span data-t="voice"></span></h2>
+
+      <aside class="block col-voices" id="voices">
+        <div class="bhead">
+          <h2 data-t="voice"></h2>
           <div class="grow"></div>
           <div class="tabs">
-            <button id="stock" class="on" data-t="stock"></button
-            ><button id="mine" data-t="mine"></button>
+            <button id="stock" class="on" data-t="stock"></button>
+            <button id="mine" data-t="mine"></button>
           </div>
         </div>
         <div id="library"></div>
         <div class="row add">
-          <button id="upload"><i data-icon="up"></i><span data-t="upload"></span></button
-          ><button id="mic"><i data-icon="mic"></i><span data-t="record"></span></button>
+          <button id="upload"><i data-icon="up"></i><span data-t="upload"></span></button>
+          <button id="mic"><i data-icon="mic"></i><span data-t="record"></span></button>
         </div>
         <input hidden id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" />
         <small id="consent" data-t="consent"></small>
       </aside>
-      <section class="panel transport">
+
+      <section class="block transport">
         <div class="row out">
           <button id="play" disabled><i data-icon="play"></i></button>
           <div class="track">
             <canvas id="wave"></canvas>
             <div id="seek"></div>
           </div>
-          <span class="clock" id="time">0:00</span
-          ><a id="download" aria-disabled="true" download="Neirori.wav"><i data-icon="save"></i></a>
-          <button id="go"><i data-icon="waves"></i><span data-t="go"></span></button
-          ><button id="pause" hidden><i data-icon="pause"></i><span></span></button
-          ><button id="stop" hidden><i data-icon="stop"></i><span data-t="stop"></span></button>
+          <span class="clock" id="time">0:00</span>
+          <a id="download" aria-disabled="true" download="Neirori.wav"><i data-icon="save"></i></a>
+          <button id="go"><span data-t="go"></span></button>
+          <button id="pause" hidden><i data-icon="pause"></i><span></span></button>
+          <button id="stop" hidden><i data-icon="stop"></i><span data-t="stop"></span></button>
         </div>
         <div class="row metrics">
-          <span id="status" role="status"></span><span id="progress"></span>
+          <span id="status" role="status"></span>
+          <span id="progress"></span>
           <div class="grow"></div>
-          <span id="actual"></span><span id="cache"></span><span id="ttfa"></span
-          ><span id="rtf"></span>
+          <span id="actual"></span>
+          <span id="cache"></span>
+          <span id="ttfa"></span>
+          <span id="rtf"></span>
         </div>
       </section>
     </main>
+
     <footer class="wrap">
-      <span data-t="copyright"></span
-      ><a href="./presets/NOTICE.txt" target="_blank" data-t="credits"></a>
+      <span data-t="copyright"></span>
+      <a href="./presets/NOTICE.txt" target="_blank" data-t="credits"></a>
     </footer>
+
     <dialog id="dialog">
       <div class="row dhead">
         <h2 id="dtitle"></h2>
@@ -160,6 +164,7 @@
         <input id="name" required maxlength="30" /><button data-t="save"></button>
       </form>
     </dialog>
+
     <div id="toast" role="alert" hidden></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
