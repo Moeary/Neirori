@@ -1,5 +1,7 @@
 # Measurements and limits
 
+![Neirori V1 Parameter-Quality Pareto Frontier](assets/pareto-frontier.png)
+
 V1 ships a 16-step Base and two four-step browser models. The numbers below come from the frozen evaluation of the release checkpoints. This publication pass verified their conversion, reran local speech synthesis and exercised the Studio. It did not repeat the full corpus benchmarks. The early Tiny checkpoint is shown to document the original failure. It is not a selectable release.
 
 ## Seed-TTS-Eval · 2,020 Mandarin and 1,088 English utterances

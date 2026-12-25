@@ -19,6 +19,16 @@ WEIGHTS = {
     "vocos-tiny/neirori-v1-vocos-tiny.safetensors": ("voc", 2478050),
 }
 GRAPHS = {"voice_encoder.onnx", "text_duration.onnx", "dit_step.onnx", "weights.bin"}
+DOC_FILES = (
+    "ARCHITECTURE",
+    "BENCHMARKS",
+    "DATA_PIPELINE",
+    "MODEL_CARD",
+    "REPRODUCE",
+    "TRAIN_ASCEND",
+    "TRAIN_CUDA",
+)
+ASSET_FILES = ("neirori-logo.png", "pareto-frontier.png")
 
 
 def sha(p):
@@ -56,8 +66,12 @@ def verify(root):
 def copy_docs(p):
     for name in ("NOTICE", "LICENSE", "LICENSE-WEIGHTS"):
         shutil.copyfile(ROOT / name, p / name)
-    for name in ("BENCHMARKS", "ARCHITECTURE", "REPRODUCE", "MODEL_CARD"):
+    for name in DOC_FILES:
         shutil.copyfile(ROOT / "docs" / (name + ".md"), p / (name + ".md"))
+    assets_out = p / "assets"
+    assets_out.mkdir(parents=True, exist_ok=True)
+    for name in ASSET_FILES:
+        shutil.copyfile(ROOT / "docs/assets" / name, assets_out / name)
     shutil.copytree(
         ROOT / "neirori/studio/public/licenses", p / "licenses", dirs_exist_ok=True
     )
@@ -108,39 +122,80 @@ tags:
   - text-to-speech
   - bilingual
   - voice-cloning
+  - flow-matching
   - onnx
   - webgpu
+  - wasm
 ---
 
-# Neirori V1
+<p align="center"><img src="assets/neirori-logo.png" width="400" alt="Neirori"></p>
+<p align="center"><strong>Bilingual (Mandarin + English) zero-shot voice-cloning TTS — 21 MB pure-browser WebGPU/WASM streaming &amp; full open training stack.</strong></p>
+<p align="center"><a href="https://github.com/Moeary/Neirori">GitHub (Moeary/Neirori)</a> · <a href="https://huggingface.co/spaces/Moear/Neirori">Live Browser Space</a> · <a href="BENCHMARKS.md">Full Benchmarks</a> · <a href="DATA_PIPELINE.md">Data Cleaning</a> · <a href="TRAIN_CUDA.md">CUDA Training</a> · <a href="TRAIN_ASCEND.md">Ascend CANN Training</a></p>
 
-Bilingual (Mandarin + English) zero-shot voice-cloning TTS weights for PyTorch and in-browser WebGPU/WASM inference without reference transcripts.
+## Highlights
 
-- **Source code & training**: [Moeary/Neirori](https://github.com/Moeary/Neirori) (Apache-2.0)
-- **Live Browser Studio**: [Moear/Neirori Space](https://huggingface.co/spaces/Moear/Neirori)
-- **Docs**: [Model Card](MODEL_CARD.md) · [Benchmarks](BENCHMARKS.md) · [Architecture](ARCHITECTURE.md) · [Reproduction](REPRODUCE.md) · [Checksums](SHA256SUMS.txt)
+- **Zero reference transcript (`0 ref_text`)**: clone any voice from a few seconds of Mandarin or English audio without transcribing the prompt; synthesize Mandarin, English and code-switched scripts in the same voice.
+- **Pure-browser real-time streaming**: `Neirori-V1-Small` (`33.22 MB` core) and `Neirori-V1-Tiny` (`21.44 MB` core) run directly in Chrome/Edge via WebGPU (`RTF 0.025–0.028`) or multithreaded WASM (`RTF 0.056–0.106`) with `AudioWorklet` long-form streaming.
+- **Open-source sub-55M Pareto frontier**: trained on `4,367 h` — `Small` (`17.7M` total) surpasses closed-weights `LeanTTS-13M-MF` (`18.9M`) on both Mandarin (`2.51 vs 2.41`) and English (`3.44 vs 3.12`) UTMOS; `Tiny` (`9.4M` total) outperforms `120M` `MOSS-TTS-Nano` on both ZH CER (`3.01% vs 3.62%`) and EN WER (`2.42% vs 4.50%`).
+- **Full open-source reproducibility**: complete code for [data cleaning &amp; alignment](DATA_PIPELINE.md), [NVIDIA CUDA training](TRAIN_CUDA.md), [Huawei Ascend CANN container training](TRAIN_ASCEND.md), structured pruning, Reflow distillation, GAN vocoder tuning and browser ONNX export lives at [Moeary/Neirori](https://github.com/Moeary/Neirori).
 
-## Repository Layout
+---
 
-| Directory | Contents | Parameters | Notes |
-|---|---|---:|---|
-| `base/` | `neirori-v1-base.safetensors` | 49,391,093 | 16-step PyTorch acoustic model (`τ = 0.64`) |
-| `small/` | `neirori-v1-small.safetensors` + `onnx/` | 15,235,061 | Default 4-step student (`τ = 0.50`, 33.22 MB browser core) |
-| `tiny/` | `neirori-v1-tiny.safetensors` + `onnx/` | 6,955,061 | Compact 4-step / 2-step student (`τ = 0.40`, 21.44 MB browser core) |
-| `vocos-tiny/` | `neirori-v1-vocos-tiny.safetensors` + `neirori-v1-vocos-tiny.onnx` | 2,478,050 | Shared GAN-tuned 24 kHz vocoder (4.99 MB ONNX) |
-| `frontend/` | `neirori-v1-lexicon-bi.json` + `neirori-v1-mel.f32` | — | Shared 279-symbol bilingual lexicon and 100-band Mel filter bank |
+## Pareto Frontier &amp; Small-Model Comparison (`Seed-TTS-Eval`)
 
-Keep the four files inside `small/onnx/` or `tiny/onnx/` (`voice_encoder.onnx`, `text_duration.onnx`, `dit_step.onnx`, `weights.bin`) together with `model.json`.
+![Neirori V1 Parameter-Quality Pareto Frontier](assets/pareto-frontier.png)
+
+Evaluated on **Seed-TTS-Eval** (ZH 2,020 utterances, EN 1,088 utterances) with zero reference transcripts and our shared 2.48M GAN vocoder:
+
+| System | Open Weights | Params (M) | Ref. text | Train h | NFE | ZH CER % ↓ | ZH SIM-o ↑ | ZH UTMOS ↑ | EN WER % ↓ | EN SIM-o ↑ | EN UTMOS ↑ |
+|---|:---:|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ground truth · local | — | — | — | — | — | 1.420 / 1.254 | .7550 | 2.782 | 2.143 | .7338 | 3.527 |
+| **Neirori-V1-Base** | **Yes** | **49.39 + 2.48** | **No** | 4,367 | 16 | 2.177 / **1.901** | .6286 | **2.756** | **2.204** | .4358 | **3.565** |
+| **Neirori-V1-Small** | **Yes** | **15.24 + 2.48** | **No** | 4,367 | 4 | 2.548 / **2.394** | .6018 | **2.513** | **2.371** | .4250 | **3.438** |
+| **Neirori-V1-Tiny** | **Yes** | **6.96 + 2.48** | **No** | 4,367 | 4 | 3.140 / **3.014** | .5606 | 2.273 | **2.420** | .3739 | 3.271 |
+| [LeanTTS-13M-MF](https://arxiv.org/pdf/2610.34408#page=3) | No | 18.90 total | — | — | 4 | 2.02 | .623 | 2.41 | 2.32 | .483 | 3.12 |
+| [MOSS-TTS-Nano](https://aslp-lab.github.io/M5-TTS-Demo-Page/m5-tts-v3.pdf#page=9) | Yes | ~120 total | No | — | AR | 3.62 | .64 | — | 4.50 | .50 | — |
+| [M5-TTS CPT](https://aslp-lab.github.io/M5-TTS-Demo-Page/m5-tts-v3.pdf#page=9) | Yes | 50 LM + codec | Yes | ~400,000 | AR | 1.70 | .64 | — | 3.60 | .53 | — |
+| [M5-TTS GRPO](https://aslp-lab.github.io/M5-TTS-Demo-Page/m5-tts-v3.pdf#page=9) | Yes | 50 LM + codec | Yes | ~400,000 | AR | 1.37 | .65 | — | 2.91 | .53 | — |
+| [ZipVoice-Distill](https://arxiv.org/pdf/2506.13053#page=5) | Yes | 123 + Vocos | Yes | 100,000 | 4 | 1.39 | .748 | 3.16 | 1.64 | .679 | 3.91 |
+
+*Neirori ZH CER reports plain Paraformer / SeACo (SeACo aligns with LeanTTS and ZipVoice GT `1.25%`). External rows are reproduced from authors' papers; different datasets, scoring stacks and prompt protocols limit strict 1:1 ranking.*
+
+### Cross-Lingual &amp; Zero-Shot Summary (`CV3-Eval`, 2,624 utterances)
+
+| Subset | n | Small Error % ↓ | Tiny Error % ↓ | Small / Tiny ERes ↑ | Small / Tiny DNSMOS OVRL ↑ |
+|---|---:|---:|---:|---:|---:|
+| ZH (SeACo CER) | 710 | 6.48 | 6.88 | .5547 / .5351 | 3.076 / 3.021 |
+| EN (Weighted WER) | 714 | 3.77 | 4.06 | .3866 / .3588 | 3.075 / 3.041 |
+| Cross-lingual → ZH (CER) | 600 | 6.36 | 6.59 | .4254 / .4091 | 3.114 / 3.077 |
+| Cross-lingual → EN (WER) | 600 | 5.43 | 5.54 | .3987 / .3732 | 3.092 / 3.064 |
+
+Full sub-group breakdowns (hard, emotion, early Tiny ablation) and 95% paired bootstrap confidence intervals are in [BENCHMARKS.md](BENCHMARKS.md).
+
+---
+
+## Repository Layout &amp; Browser Speed
+
+| Directory | Contents | Parameters | Browser Core | NFE · τ | WebGPU RTF | WASM ×4 RTF | WASM ×1 RTF |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `base/` | `neirori-v1-base.safetensors` | 49.39M | — | 16 · .64 | — | — | — |
+| `small/` | `neirori-v1-small.safetensors` + `onnx/` | 15.24M | 33.22 MB | 4 · .50 | .0280 | .1059 | .2152 |
+| `tiny/` | `neirori-v1-tiny.safetensors` + `onnx/` | 6.96M | 21.44 MB | 4 · .40 | .0253 | .0559 | .1081 |
+| `vocos-tiny/` | `neirori-v1-vocos-tiny.{{safetensors,onnx}}` | 2.48M | 4.99 MB | — | — | — | — |
+| `frontend/` | `neirori-v1-lexicon-bi.json` + `neirori-v1-mel.f32` | — | 4.22 MB | — | — | — | — |
+
+Keep all five files inside `small/onnx/` or `tiny/onnx/` (`voice_encoder.onnx`, `text_duration.onnx`, `dit_step.onnx`, `weights.bin`, `model.json`) together. Verify file integrity with [SHA256SUMS.txt](SHA256SUMS.txt).
+
+---
 
 ## Quick Start
 
 ```sh
-git clone https://github.com/Moeary/Neirori.git
-cd Neirori
+git clone https://github.com/Moeary/Neirori.git && cd Neirori
 hf download Moear/Neirori-V1 --local-dir hf_release
 pixi install
 pixi run build-web
-pixi run serve
+pixi run serve          # Local Browser Studio at http://127.0.0.1:4174/
 ```
 
 ```python
@@ -149,10 +204,23 @@ import soundfile as sf
 
 model = Synthesizer(root="hf_release", tier="small", backend="onnx")
 model.set_voice("neirori/studio/public/presets/lan.wav")
-sf.write("result.wav", model.speak("晨雾散了。Let's take the ferry."), 24000)
+sf.write("result.wav", model.speak("晨雾散了。Let's take the ferry."), 24000, subtype="PCM_16")
 ```
 
 Use `backend="torch"` for `base`, `small` or `tiny`, and `backend="onnx"` for `small` or `tiny`.
+
+## Documentation
+
+- [DATA_PIPELINE.md](DATA_PIPELINE.md) — 4,367 h corpus sources, cleaning, CIF/CTC alignment &amp; speaker clustering
+- [TRAIN_CUDA.md](TRAIN_CUDA.md) — Training, distillation, Reflow &amp; ONNX export on NVIDIA GPUs (Pixi `train-cuda`)
+- [TRAIN_ASCEND.md](TRAIN_ASCEND.md) — Training on Huawei Ascend NPU / CANN (official Docker container, not Pixi)
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Acoustic network, prefix KV caching &amp; mixed-precision ONNX contract
+- [BENCHMARKS.md](BENCHMARKS.md) — Complete Seed-TTS-Eval, CV3-Eval &amp; paired bootstrap measurements
+- [REPRODUCE.md](REPRODUCE.md) — Frozen evaluation setup &amp; reproduction index
+
+---
+
+## Model Card &amp; Responsible Use
 
 {card_body}
 """
