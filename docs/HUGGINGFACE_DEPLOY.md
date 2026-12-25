@@ -15,12 +15,12 @@ When ready to publish from an authenticated `hf` CLI session:
 
 ```sh
 # 1) Model weights repository (Moear/Neirori-V1)
-hf repo create Moear/Neirori-V1 --repo-type model --exist-ok
-hf upload Moear/Neirori-V1 hf_release --repo-type model
+hf repos create Moear/Neirori-V1 --type model --public --exist-ok
+hf upload Moear/Neirori-V1 hf_release . --repo-type model
 
 # 2) Static Browser Studio Space (Moear/Neirori)
-hf repo create Moear/Neirori --repo-type space --space-sdk static --exist-ok
-hf upload Moear/Neirori hf_space/space --repo-type space
+hf repos create Moear/Neirori --type space --sdk static --public --exist-ok
+hf upload Moear/Neirori hf_space/space . --repo-type space
 ```
 
 No Space GPU/CPU hardware, Python server or external inference API is required. `hf upload` handles large binaries (`ort-wasm` ~24.3 MB, `weights.bin` ~22.7 MB / 11.5 MB, `safetensors`) via Hugging Face Xet / LFS automatically.
