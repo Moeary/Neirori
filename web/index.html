@@ -76,9 +76,9 @@
             </div>
           </div>
           <div class="grid">
-            <label class="model">
-              <span class="flabel" data-t="model"></span>
-              <span class="select">
+            <label class="field model">
+              <span class="fhead"><span class="flabel" data-t="model"></span></span>
+              <span class="ctl select">
                 <select id="tier">
                   <option value="small">Small · 33.2 MB</option>
                   <option value="tiny">Tiny · 21.4 MB</option>
@@ -87,19 +87,19 @@
               </span>
             </label>
             <div class="field">
-              <span class="flabel" data-t="steps"></span>
-              <div class="tabs steps">
+              <span class="fhead"><span class="flabel" data-t="steps"></span></span>
+              <div class="ctl tabs steps">
                 <button id="two">2</button>
                 <button id="four" class="on">4</button>
               </div>
             </div>
             <label class="field">
-              <span class="flabel" data-t="speed"></span><output id="sval"></output>
-              <input type="range" min="75" max="135" value="100" id="speed" />
+              <span class="fhead"><span class="flabel" data-t="speed"></span><output id="sval"></output></span>
+              <span class="ctl"><input type="range" min="75" max="135" value="100" id="speed" /></span>
             </label>
             <label class="field">
-              <span class="flabel" data-t="tau"></span><output id="tval"></output>
-              <input type="range" min="40" max="80" value="50" id="tau" />
+              <span class="fhead"><span class="flabel" data-t="tau"></span><output id="tval"></output></span>
+              <span class="ctl"><input type="range" min="40" max="80" value="50" id="tau" /></span>
             </label>
           </div>
         </section>
