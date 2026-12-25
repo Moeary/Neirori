@@ -583,7 +583,7 @@ class Compact(Bi, Student):
 
     @torch.no_grad()
     def init_new(self, t):
-        ix = torch.tensor(self.plan["index"])
+        ix = torch.tensor(self.plan["index"], device=t.emb.weight.device)
         for key, v in self.state_dict().items():
             if not key.startswith(
                 ("rhythm.", "duration_flow.", "smooth.", "f0.", "contour.")

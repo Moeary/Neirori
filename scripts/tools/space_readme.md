@@ -1,5 +1,5 @@
 ---
-title: Neirori Voice Workbench
+title: Neirori Voice Studio
 emoji: 🎙️
 colorFrom: gray
 colorTo: blue
@@ -15,11 +15,15 @@ tags:
 
 # Neirori Voice Studio
 
-Generate Mandarin, English or mixed speech on your device. Choose a preset
-or add a voice you have permission to use. Audio processing happens locally.
-A secure origin is needed for microphone access. Embedded browsers may require
-opening the app in its own tab to enable acceleration or recording.
+Generate Mandarin, English or mixed speech on your device with WebGPU or WASM.
+Choose a preset or upload / record a voice you have permission to use. Audio
+processing happens locally in your browser. A secure origin is needed for
+microphone access. Embedded frames may require opening the Space directly to
+enable multithreaded WASM or microphone recording.
 
-The V1 models are for noncommercial use under CC BY-NC 4.0. Original code
-is Apache-2.0. See NOTICE, LICENSE, LICENSE-WEIGHTS and presets/NOTICE.txt.
-Do not impersonate people. Label generated speech.
+- Source code: [Moeary/Neirori](https://github.com/Moeary/Neirori) (Apache-2.0)
+- Model weights: [Moear/Neirori-V1](https://huggingface.co/Moear/Neirori-V1) (CC BY-NC 4.0)
+
+The V1 models are for noncommercial use under CC BY-NC 4.0. Original code is
+Apache-2.0. See `NOTICE`, `LICENSE`, `LICENSE-WEIGHTS` and `presets/NOTICE.txt`.
+Do not impersonate people. Disclose generated speech.

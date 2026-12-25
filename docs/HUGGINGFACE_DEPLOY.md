@@ -1,27 +1,46 @@
-# Publish a static studio
+# Publish Weights and Static Studio to Hugging Face
 
-1. Place the combined browser release in `hf_release/browser/` or unpack the Small, Tiny and vocoder releases under their original directory names in `hf_release/`. Weights are separate from the source tree.
-2. Run `pixi run build-web`. Vite compiles [Studio](../neirori/studio/) into the disposable root `web/` folder. The build validates both graph manifests and stages the shared vocoder, lexicon and Mel filters. Run `pixi run -e web test-web` with Chrome installed. Use `pixi run serve` for the loopback preview on port 4174.
-3. Run `pixi run pack-hf`. The [packager](../scripts/tools/pack_space.py) copies the site and the [Space template](../scripts/tools/space_readme.md) into `hf_release/space/` and produces `hf_release/Neirori-Static-Space.zip`. The archive root includes index.html, README.md with [Static Space metadata](https://huggingface.co/docs/hub/spaces-config-reference), local WASM, voice presets, model assets, license notices and checksums.
-4. Create a **Static** Space and upload the contents of that directory at the repository root. No build command, Python server, token or external inference API is required. Packaging performs no upload. Use large-file storage where required by your host.
+Neirori separates the **model weights repository** (`Moear/Neirori-V1`, staged locally in `hf_release/`) from the **Static Space** (`Moear/Neirori`, staged locally in `hf_space/`). Packaging commands never contact or write to the Hub automatically.
 
-### Paths and isolation
+## 1. Stage the Static Space locally
 
-Vite emits relative paths. The installed version serves local models by default. To host the graphs separately set `root` in `models.config.json` to the public HTTPS folder containing `small/`, `tiny/` and `vocos_tiny.onnx`. Alternatively append `?models=https%3A%2F%2Fhuggingface.co%2FORG%2FREPO%2Fresolve%2Fmain%2Fmodels%2F`. Only use trusted origins. The remote server must permit CORS including redirected downloads. No uploaded reference or script is transmitted. The dictionary, filter bank, presets, runtime and worklet stay with the page.
+1. Download or assemble the model snapshot in `hf_release/` following the [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) layout (`small/onnx/`, `tiny/onnx/`, `vocos-tiny/neirori-v1-vocos-tiny.onnx`, `frontend/`).
+2. Run `pixi run build-web`. Vite compiles [Studio](../neirori/studio/) into the gitignored `web/` folder, validates both `model.json` manifests, and stages the shared vocoder, lexicon and Mel filter bank. Run `pixi run -e web test-web` (requires Chrome) or `pixi run serve` for loopback preview on `http://127.0.0.1:4174/`.
+3. Run `pixi run pack-hf`. [pack_space.py](../scripts/tools/pack_space.py) copies `web/`, [space_readme.md](../scripts/tools/space_readme.md), licenses, `.gitattributes` (LFS rules for `*.onnx`, `*.bin`, `*.wasm`, `*.wav`) and `SHA256SUMS.txt` into `hf_space/space/` and archives `hf_space/Neirori-Static-Space.zip`.
+4. Run `pixi run release` to validate `hf_release/` safetensors parameter counts, ONNX hashes, unified Model Card, root `SHA256SUMS.txt` and `hf_space/` archive integrity.
 
-Serve WASM as `application/wasm`, JS modules and workers as JavaScript, and model binaries unchanged. Do not rewrite missing assets to index.html. HTTPS or loopback is required for the microphone and WebGPU. For multithreaded WASM use the following response headers on the entire site.
+## 2. Manual upload commands
+
+When ready to publish from an authenticated `hf` CLI session:
+
+```sh
+# 1) Model weights repository (Moear/Neirori-V1)
+hf repo create Moear/Neirori-V1 --repo-type model --exist-ok
+hf upload Moear/Neirori-V1 hf_release --repo-type model
+
+# 2) Static Browser Studio Space (Moear/Neirori)
+hf repo create Moear/Neirori --repo-type space --space-sdk static --exist-ok
+hf upload Moear/Neirori hf_space/space --repo-type space
+```
+
+No Space GPU/CPU hardware, Python server or external inference API is required. `hf upload` handles large binaries (`ort-wasm` ~24.3 MB, `weights.bin` ~22.7 MB / 11.5 MB, `safetensors`) via Hugging Face Xet / LFS automatically.
+
+## 3. Paths and cross-origin isolation
+
+Vite emits relative paths and serves local models by default. To load models from a separate HTTPS host (for example, directly from `Moear/Neirori-V1`), set `root` in `models.config.json` or append `?models=<encoded-url>` pointing to a CORS-enabled folder containing `small/`, `tiny/` and `vocos_tiny.onnx`. Only use trusted origins.
+
+Serve `.wasm` as `application/wasm`, JS modules/workers as `text/javascript`, and model binaries unchanged. HTTPS or loopback is required for microphone recording and WebGPU. For multithreaded WASM (`WASM ×4`), return these headers across the site:
 
 ```http
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-For Nginx use `add_header` with these names and values and `always`. On Cloudflare Pages place the headers under a `/*` rule in `_headers`. On Vercel add them to a headers rule matching `/(.*)`. Where the host cannot set headers, a same-origin service worker requests isolation on a single reload. Parent frames can prevent isolation or microphone access. Open the Space directly or use WASM ×1. Adding `?single` skips automatic worker registration on unisolated hosts. The backend display reports the actual selected runtime. WebGPU can still run some operations on the CPU.
+- **Nginx**: `add_header ... always;`
+- **Cloudflare Pages**: place both headers under `/*` in `_headers`.
+- **Vercel**: attach both headers under `/(.*)`.
+- **Hugging Face Static Spaces / static hosts without custom headers**: bundled `coi-serviceworker.js` requests cross-origin isolation on reload when opened directly in its own tab (e.g., `https://moear-neirori.static.hf.space/`). Inside an embedded Space iframe, browsers may restrict isolation or microphone access; the UI falls back cleanly to `WASM ×1` or `WebGPU`. Append `?single` to skip service-worker registration.
 
-### Privacy and maintenance
+## 4. Privacy and maintenance
 
-IndexedDB persists only references the user saves. Removing a voice deletes the record and evicts its active cache entry. A model or backend switch rebuilds the inference worker. Use a dedicated origin. Keep the bundled notices with the app. Replace the model JSON, graphs and blob atomically. Regenerate SHA256SUMS after changes.
-
-### Package all model releases
-
-A maintainer with the four original local model folders can run `pixi run build-web`, `pixi run pack-hf`, then `pixi run python scripts/tools/release.py`. The final command checks tensor counts, compares graphs and compressed assets, adds the cards, and hashes every release file. Rerun it after changes to the distributed files. The Space folder and ZIP are standalone. The model folders are intended for separate Hub repositories.
+IndexedDB stores only voices the user explicitly saves. Deleting a voice evicts its IndexedDB entry and active cache. Switching model tier or backend resets the Worker. Replace `model.json`, ONNX graphs and `weights.bin` atomically and rerun `pixi run release` to refresh `SHA256SUMS.txt`.

@@ -2,6 +2,7 @@
 
 import hashlib
 import math
+from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
@@ -86,11 +87,22 @@ def session(p, threads=4):
 
 class Runtime:
     def __init__(self, p, tier, config):
+        p = Path(p)
+        model_dir = (
+            p / tier / "onnx"
+            if (p / tier / "onnx" / "dit_step.onnx").is_file()
+            else p / tier
+        )
+        voc_path = (
+            p / "vocos-tiny" / "neirori-v1-vocos-tiny.onnx"
+            if (p / "vocos-tiny" / "neirori-v1-vocos-tiny.onnx").is_file()
+            else p / "vocos_tiny.onnx"
+        )
         self.voice, self.text, self.dit = [
-            session(p / tier / (k + ".onnx"))
+            session(model_dir / (k + ".onnx"))
             for k in ["voice_encoder", "text_duration", "dit_step"]
         ]
-        self.voc = session(p / "vocos_tiny.onnx")
+        self.voc = session(voc_path)
         self.cfg = config
 
     def prepare(self, ref, rm, stats):

@@ -19,7 +19,7 @@ def test_assets():
             == x["sha256"]
         )
     for tier in ("small", "tiny"):
-        d = Path("hf_release/browser/models") / tier
+        d = Path("hf_release") / tier / "onnx"
         if not d.exists():
             continue
         for k, v in json.loads((d / "model.json").read_bytes())["files"].items():

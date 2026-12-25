@@ -5,8 +5,9 @@ from ..models.acoustic import Compact
 
 
 def heads(net):
-    net.voice.distill = nn.Linear(256, 512)
-    net.voice.distill_eres = nn.Linear(256, 192)
+    dev = net.emb.weight.device
+    net.voice.distill = nn.Linear(256, 512, device=dev)
+    net.voice.distill_eres = nn.Linear(256, 192, device=dev)
     return net
 
 

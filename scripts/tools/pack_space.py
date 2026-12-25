@@ -1,4 +1,4 @@
-"""Build an uploadable static Space. Never contacts or writes to the Hub."""
+"""Build an uploadable static Space in hf_space/. Never contacts or writes to the Hub."""
 
 import hashlib
 import json
@@ -9,6 +9,10 @@ import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
+LFS_RULES = "".join(
+    f"*.{suffix} filter=lfs diff=lfs merge=lfs -text\n"
+    for suffix in ("onnx", "bin", "wasm", "wav")
+)
 
 
 def pack():
@@ -20,14 +24,16 @@ def pack():
         for item in site.rglob("*")
     ):
         raise ValueError("Static site must be self-contained")
-    dest = root / "hf_release" / "space"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+    out = root / "hf_space"
+    dest = out / "space"
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp) / "space"
         shutil.copytree(site, stage)
         for name in ("LICENSE", "LICENSE-WEIGHTS", "NOTICE"):
             shutil.copy(root / name, stage)
         shutil.copy(Path(__file__).with_name("space_readme.md"), stage / "README.md")
+        (stage / ".gitattributes").write_text(LFS_RULES, encoding="utf8", newline="\n")
         for tier in ("small", "tiny"):
             base = stage / "models" / tier
             for name, spec in json.loads((base / "model.json").read_bytes())[
@@ -55,7 +61,7 @@ def pack():
                 raise FileExistsError(dest)
             dest.rename(Path(tmp) / "previous")
         stage.rename(dest)
-    archive = dest.parent / "Neirori-Static-Space.zip"
+    archive = out / "Neirori-Static-Space.zip"
     with zipfile.ZipFile(
         archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6
     ) as z:

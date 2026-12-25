@@ -1,25 +1,26 @@
 <p align="center"><img src="docs/assets/neirori-logo.png" width="440" alt="Neirori"></p>
 <p align="center"><strong>Give a Mandarin or English script a voice, directly in the browser.</strong></p>
-<p align="center"><a href="README_zh.md">简体中文</a> · <a href="#try-the-studio">Studio</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/BENCHMARKS.md">Benchmarks</a> · <a href="docs/HUGGINGFACE_DEPLOY.md">Static Space</a></p>
+<p align="center"><a href="README_zh.md">简体中文</a> · <a href="https://huggingface.co/Moear/Neirori-V1">Weights (HF)</a> · <a href="https://huggingface.co/spaces/Moear/Neirori">Live Space</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/BENCHMARKS.md">Benchmarks</a> · <a href="docs/REPRODUCE.md">Training (CUDA / CANN)</a></p>
 
-A short recording is enough. Neirori reads Mandarin, English and mixed scripts in the same voice without needing the words spoken in the reference. The Studio runs on your device and exports a single 24 kHz WAV. The source includes training, pruning, distillation, inference, export and evaluation.
+A short recording is enough. Neirori reads Mandarin, English and mixed scripts in the same voice without needing the words spoken in the reference. The Studio runs on your device and exports a single 24 kHz WAV. The repository ([Moeary/Neirori](https://github.com/Moeary/Neirori)) includes data cleaning, training (NVIDIA CUDA & Huawei Ascend CANN), pruning, distillation, inference, export and evaluation.
 
 **Choose Small for everyday listening.** Tiny cuts the core download by 11.78 MB and nearly halves four-thread CPU time. Base is the 16-step PyTorch model for server inference and fine-tuning. The two browser models also offer two-step playback.
 
-| V1 | M | MB | NFE · τ | WebGPU | WASM ×4 | WASM ×1 |
-|---|---:|---:|---:|---:|---:|---:|
-| Neirori-V1-Base | 49.39 + 2.48 | — | 16 · .64 | — | — | — |
-| Neirori-V1-Small | 15.24 + 2.48 | 33.218 | 4 · .50 | .0280 | .1059 | .2152 |
-| Neirori-V1-Tiny | 6.96 + 2.48 | 21.441 | 4 · .40 | .0253 | .0559 | .1081 |
-| Neirori-Vocos-Tiny-V1 | 2.48 | 4.992 | — | — | — | — |
+| Model | Path in [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) | M | MB | NFE · τ | WebGPU | WASM ×4 | WASM ×1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Neirori-V1-Base | `base/neirori-v1-base.safetensors` | 49.39 + 2.48 | — | 16 · .64 | — | — | — |
+| Neirori-V1-Small | `small/neirori-v1-small.safetensors` + `small/onnx/` | 15.24 + 2.48 | 33.218 | 4 · .50 | .0280 | .1059 | .2152 |
+| Neirori-V1-Tiny | `tiny/neirori-v1-tiny.safetensors` + `tiny/onnx/` | 6.96 + 2.48 | 21.441 | 4 · .40 | .0253 | .0559 | .1081 |
+| Neirori-Vocos-Tiny-V1 | `vocos-tiny/neirori-v1-vocos-tiny.{safetensors,onnx}` | 2.48 | 4.992 | — | — | — | — |
 
 M counts acoustic and vocoder parameters in millions. MB includes each student, one shared GAN vocoder and the bilingual dictionary, excluding the UI, runtime and presets. The last three columns show warm Chrome real-time factor on an RTX 4070 Laptop GPU and i9-13900HX. Lower is faster. Cold startup and speech quality are reported [separately](docs/BENCHMARKS.md).
 
 ## Try the Studio
 
-Install [Pixi](https://pixi.sh/) and unpack the browser release into `hf_release/browser/`. Alternatively, put Small, Tiny and the vocoder in `hf_release/` under the names in the table. The build assembles the local files. The Base checkpoint is optional for Studio and runs with PyTorch. Git includes the code and eight attributed demo recordings. Weights ship separately.
+Install [Pixi](https://pixi.sh/) and download the unified weights repository [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) into `hf_release/`. Git includes the code and eight attributed demo recordings; weights ship separately.
 
 ```sh
+hf download Moear/Neirori-V1 --local-dir hf_release
 pixi install
 pixi run build-web
 pixi run serve
@@ -31,9 +32,10 @@ You can also drop a file or record an authorized voice. Save a name to keep it i
 
 ### Repository layout
 
-- [neirori/](neirori/) contains the models, training, export and inference code. It includes [configurations](neirori/configs/) and [data and evaluation pipelines](neirori/pipelines/).
-- [docs/](docs/) covers the architecture, measurements and reproduction. [scripts/](scripts/) holds [tests](scripts/tests/) and [release tools](scripts/tools/).
-- Edit Studio in [neirori/studio/](neirori/studio/). Each build replaces the root `web/` directory and stages verified models, the dictionary and Mel filters. Deploy the entire output directory. Keep manual edits elsewhere. Git ignores `web/` and every `hf_*/` directory.
+- [neirori/](neirori/) contains the models, training, export and inference code, plus [configurations](neirori/configs/), [data/evaluation pipelines](neirori/pipelines/) and [Studio source](neirori/studio/).
+- [docs/](docs/) covers architecture, benchmarks, [CUDA / Ascend CANN reproduction](docs/REPRODUCE.md) and [Static Space deployment](docs/HUGGINGFACE_DEPLOY.md).
+- [scripts/](scripts/) holds [tests](scripts/tests/) and [release/packaging tools](scripts/tools/).
+- Each `pixi run build-web` rebuilds the gitignored `web/` output with verified ONNX models, lexicon and Mel filters. `pixi run pack-hf` stages the standalone Static Space under gitignored `hf_space/`.
 
 `neirori-cli serve` and `pixi run serve` share the loopback server. It listens on `127.0.0.1:4174` by default and sets the isolation headers for multithreaded WASM. Override the port or static directory with `--port` or `--directory`.
 
@@ -43,7 +45,7 @@ You can also drop a file or record an authorized voice. Save a name to keep it i
 from neirori import Synthesizer
 import soundfile as sf
 
-voice = Synthesizer(tier="small", backend="onnx")
+voice = Synthesizer(root="hf_release", tier="small", backend="onnx")
 voice.set_voice("neirori/studio/public/presets/lan.wav")
 wave = voice.speak("晨雾散了。Let's take the ferry.", steps=4, speed=1.0)
 sf.write("speech.wav", wave, voice.sample_rate, subtype="PCM_16")
@@ -56,9 +58,14 @@ pixi run -e web test-web
 pixi run pack-hf
 ```
 
-For long scripts or apostrophes in shell arguments, replace the positional text with `--input script.txt` (UTF-8).
+For long scripts or apostrophes in shell arguments, replace the positional text with `--input script.txt` (UTF-8). Use `backend="torch"` for `base`, `small` or `tiny`, and `backend="onnx"` for `small` or `tiny`.
 
-Use `backend="torch"` for any tier and `backend="onnx"` for the students. The latter expects `hf_release/browser/models` or a models directory supplied through `root`. Keep each ONNX graph next to its shared data file. The web test uses installed Chrome. The packaging command produces a [Static Space](docs/HUGGINGFACE_DEPLOY.md) locally without publishing it.
+### Training & data cleaning (CUDA vs Huawei Ascend CANN)
+
+- **NVIDIA CUDA**: use Pixi's `train-cuda` environment (`pixi install -e train-cuda`, PyTorch `2.8.0+cu128`, `--device cuda --bf16`, NCCL under `torchrun`).
+- **Huawei Ascend NPU (CANN)**: run inside an **official Ascend PyTorch + CANN Docker container** (do **not** use Pixi), install the package with `pip install --no-build-isolation --no-deps -e .`, and train with `--device npu --bf16` (HCCL + `npu_fusion_attention`, HF32 disabled).
+
+See [docs/REPRODUCE.md](docs/REPRODUCE.md) for the complete cleaning (`prepare clean` → `annotate` → `prepare pair`), Base / Small / Tiny / Vocos-Tiny training, ONNX export and benchmark commands for both backends.
 
 ## How it works
 
@@ -81,7 +88,7 @@ We implemented and trained the original acoustic model from scratch. Bilingual B
 
 Conditional flow matching, DiT, explicit duration modeling, Vocos and Reflow are established methods. Our design choices connect a transcript-free audio prefix, stochastic rhythm, short Euler sampling and a browser runtime that computes the reference prefix once. A Worker produces phrases ahead of playback. AudioWorklet consumes a bounded audio queue, with a Web Audio fallback.
 
-[Training and reproduction](docs/REPRODUCE.md) covers the source manifest, CIF and CTC alignment, train-only speaker pairing, CPU, CUDA and Ascend backends, intermediate checkpoints and export. [Architecture](docs/ARCHITECTURE.md) details the tensor contracts and duration checks.
+[Training and reproduction](docs/REPRODUCE.md) covers the source manifest, CIF and CTC alignment, train-only speaker pairing, NVIDIA CUDA and Huawei Ascend CANN workflows, intermediate checkpoints and export. [Architecture](docs/ARCHITECTURE.md) details the tensor contracts and duration checks.
 
 ## What we measured
 

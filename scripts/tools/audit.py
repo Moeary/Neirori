@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP = {".git", ".pixi", "node_modules", "hf_release"}
+SKIP = {".git", ".pixi", "node_modules", "hf_release", "hf_space"}
 RULES = {
     "private IPv4": rb"(?<![\w.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(?![\w.])",
     "machine alias": rb"(?<![\da-z])91" + rb"0c(?![\da-z])",

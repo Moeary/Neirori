@@ -327,9 +327,9 @@ if __name__ == "__main__":
     args = cli.parse_args()
     dest = args.out
     dest.mkdir(parents=True, exist_ok=False)
-    voc_export(args.root / "Neirori-Vocos-Tiny-V1/model.safetensors", dest)
+    voc_export(args.root / "vocos-tiny/neirori-v1-vocos-tiny.safetensors", dest)
     for tier in ["small", "tiny"]:
-        net = load_acoustic(args.root / f"Neirori-V1-{tier.title()}/model.safetensors")
+        net = load_acoustic(args.root / tier / f"neirori-v1-{tier}.safetensors")
         stats = bundle(net, dest / (tier + "-export"))
         p = dest / tier
         shutil.copytree(dest / (tier + "-export") / "shared", p)

@@ -27,11 +27,11 @@ class TorchRuntime:
     def __init__(self, root, tier, device):
         self.device = device
         self.net = load_acoustic(
-            root / ("Neirori-V1-" + tier.title()) / "model.safetensors", device
+            root / tier / f"neirori-v1-{tier}.safetensors", device
         )
         self.voc = Tiny()
         self.voc.load_state_dict(
-            load_file(str(root / "Neirori-Vocos-Tiny-V1/model.safetensors"))
+            load_file(str(root / "vocos-tiny" / "neirori-v1-vocos-tiny.safetensors"))
         )
         self.voc.eval().to(device)
 
@@ -93,8 +93,14 @@ class Synthesizer:
         if backend == "torch":
             self.engine = TorchRuntime(root, tier, device)
         elif backend == "onnx" and tier != "base":
+            models_root = (
+                root
+                if (root / tier / "onnx" / "dit_step.onnx").is_file()
+                or (root / tier / "dit_step.onnx").is_file()
+                else root / "models"
+            )
             self.engine = Runtime(
-                root if (root / tier).is_dir() else root / "browser/models",
+                models_root,
                 tier,
                 dict(steps=self.steps, tau=self.tau),
             )

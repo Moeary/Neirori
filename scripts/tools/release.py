@@ -1,6 +1,8 @@
-"""Create offline model cards, attribution files and verified SHA-256 manifests."""
+"""Validate and build the unified Moear/Neirori-V1 Hub snapshot and verify hf_space/."""
 
+import gzip
 import hashlib
+import json
 import shutil
 import zipfile
 from pathlib import Path
@@ -9,33 +11,14 @@ from safetensors import safe_open
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "hf_release"
-SPECS = {
-    "Neirori-V1-Base": (
-        "base",
-        49391093,
-        "Base is the 16-step acoustic model for PyTorch. Use temperature 0.64. Pair this release with Neirori-Vocos-Tiny-V1.",
-    ),
-    "Neirori-V1-Small": (
-        "small",
-        15235061,
-        "Small is the default browser model. Use four steps and temperature 0.50. Its 33.22 MB core includes the dictionary and the separate Neirori-Vocos-Tiny-V1.",
-    ),
-    "Neirori-V1-Tiny": (
-        "tiny",
-        6955061,
-        "Tiny is the compact browser model. Use four steps and temperature 0.40, or two steps for speed. The 21.44 MB core includes the dictionary and the separate Neirori-Vocos-Tiny-V1.",
-    ),
-    "Neirori-Vocos-Tiny-V1": (
-        "voc",
-        2478050,
-        "This shared adversarially tuned vocoder converts 100-band 24 kHz log Mel to magnitude, cosine and sine. Apply a centered 1024-point inverse STFT with hop 256 and a periodic Hann window. It requires acoustic features.",
-    ),
-    "browser": (
-        "browser",
-        0,
-        "Both V1 browser acoustic models with one shared GAN vocoder, pronunciation dictionary and Mel filter bank. Use the models directory as the base URL for Studio.",
-    ),
+SPACE_DIR = ROOT / "hf_space"
+WEIGHTS = {
+    "base/neirori-v1-base.safetensors": ("base", 49391093),
+    "small/neirori-v1-small.safetensors": ("small", 15235061),
+    "tiny/neirori-v1-tiny.safetensors": ("tiny", 6955061),
+    "vocos-tiny/neirori-v1-vocos-tiny.safetensors": ("voc", 2478050),
 }
+GRAPHS = {"voice_encoder.onnx", "text_duration.onnx", "dit_step.onnx", "weights.bin"}
 
 
 def sha(p):
@@ -70,106 +53,147 @@ def verify(root):
     print(root.name, len(checks), "files verified")
 
 
-def docs(p):
+def copy_docs(p):
     for name in ("NOTICE", "LICENSE", "LICENSE-WEIGHTS"):
         shutil.copyfile(ROOT / name, p / name)
     for name in ("BENCHMARKS", "ARCHITECTURE", "REPRODUCE", "MODEL_CARD"):
         shutil.copyfile(ROOT / "docs" / (name + ".md"), p / (name + ".md"))
-    shutil.copytree(ROOT / "neirori/studio/public/licenses", p / "licenses", dirs_exist_ok=True)
+    shutil.copytree(
+        ROOT / "neirori/studio/public/licenses", p / "licenses", dirs_exist_ok=True
+    )
 
 
-def card(name, tier, count, description):
-    p = OUT / name
-    if count:
-        with safe_open(str(p / "model.safetensors"), framework="pt") as f:
+def verify_weights():
+    for rel, (tier, count) in WEIGHTS.items():
+        p = OUT / rel
+        with safe_open(str(p), framework="pt") as f:
             if f.metadata()["tier"] != tier:
-                raise ValueError(name)
+                raise ValueError((rel, f.metadata()))
             params = sum(f.get_tensor(k).numel() for k in f.keys())
             if params != count or any("distill" in k for k in f.keys()):
-                raise ValueError((name, params))
-        description += (
-            f"\n\nThe FP32 safetensors file contains {count:,} inference parameters."
-        )
-    if tier in ("small", "tiny", "base"):
-        shutil.copyfile(OUT / "browser/lexicon_bi.json", p / "lexicon_bi.json")
-    if tier in ("small", "tiny"):
-        description += "\n\nKeep the three ONNX graphs and weights.bin together. Prefix and duration computations share weights with the DiT graph. Temperature and step count are configurable."
-        for file in (p / "onnx").iterdir():
-            if sha(file) != sha(OUT / "browser/models" / tier / file.name):
-                raise ValueError(file.name)
-    if tier == "voc" and sha(p / "vocos_tiny.onnx") != sha(
-        OUT / "browser/models/vocos_tiny.onnx"
-    ):
-        raise ValueError(name)
-    if tier != "voc":
-        backend = "torch" if tier == "base" else "onnx"
-        description += """
+                raise ValueError((rel, params))
+    for tier in ("small", "tiny"):
+        base = OUT / tier / "onnx"
+        spec = json.loads((base / "model.json").read_bytes())
+        if spec["tier"] != tier or set(spec["files"]) != GRAPHS:
+            raise ValueError(f"Unexpected ONNX layout for {tier}")
+        for name, info in spec["files"].items():
+            if sha(base / name) != info["sha256"]:
+                raise ValueError((tier, name))
+    voc_onnx = OUT / "vocos-tiny/neirori-v1-vocos-tiny.onnx"
+    if not voc_onnx.is_file() or voc_onnx.stat().st_size < 1_000_000:
+        raise ValueError("Missing or invalid vocos-tiny ONNX")
 
-## Running locally
 
-Install the Neirori source package with Pixi. Put the model and decoder folders under `hf_release/`. For ONNX, unpack the combined browser release there as `browser/` or run `pixi run build-web` with both students and the vocoder available.
+def sync_frontend():
+    front = OUT / "frontend"
+    front.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "neirori/audio/mel.f32", front / "neirori-v1-mel.f32")
+    lex = gzip.decompress((ROOT / "neirori/frontend/lexicon.json.gz").read_bytes())
+    (front / "neirori-v1-lexicon-bi.json").write_bytes(lex)
+
+
+def write_readme():
+    card_body = (
+        (OUT / "MODEL_CARD.md").read_text(encoding="utf8").split("\n", 1)[1].strip()
+    )
+    readme = f"""---
+license: cc-by-nc-4.0
+language:
+  - zh
+  - en
+pipeline_tag: text-to-speech
+tags:
+  - audio
+  - text-to-speech
+  - bilingual
+  - voice-cloning
+  - onnx
+  - webgpu
+---
+
+# Neirori V1
+
+Bilingual (Mandarin + English) zero-shot voice-cloning TTS weights for PyTorch and in-browser WebGPU/WASM inference without reference transcripts.
+
+- **Source code & training**: [Moeary/Neirori](https://github.com/Moeary/Neirori) (Apache-2.0)
+- **Live Browser Studio**: [Moear/Neirori Space](https://huggingface.co/spaces/Moear/Neirori)
+- **Docs**: [Model Card](MODEL_CARD.md) · [Benchmarks](BENCHMARKS.md) · [Architecture](ARCHITECTURE.md) · [Reproduction](REPRODUCE.md) · [Checksums](SHA256SUMS.txt)
+
+## Repository Layout
+
+| Directory | Contents | Parameters | Notes |
+|---|---|---:|---|
+| `base/` | `neirori-v1-base.safetensors` | 49,391,093 | 16-step PyTorch acoustic model (`τ = 0.64`) |
+| `small/` | `neirori-v1-small.safetensors` + `onnx/` | 15,235,061 | Default 4-step student (`τ = 0.50`, 33.22 MB browser core) |
+| `tiny/` | `neirori-v1-tiny.safetensors` + `onnx/` | 6,955,061 | Compact 4-step / 2-step student (`τ = 0.40`, 21.44 MB browser core) |
+| `vocos-tiny/` | `neirori-v1-vocos-tiny.safetensors` + `neirori-v1-vocos-tiny.onnx` | 2,478,050 | Shared GAN-tuned 24 kHz vocoder (4.99 MB ONNX) |
+| `frontend/` | `neirori-v1-lexicon-bi.json` + `neirori-v1-mel.f32` | — | Shared 279-symbol bilingual lexicon and 100-band Mel filter bank |
+
+Keep the four files inside `small/onnx/` or `tiny/onnx/` (`voice_encoder.onnx`, `text_duration.onnx`, `dit_step.onnx`, `weights.bin`) together with `model.json`.
+
+## Quick Start
+
+```sh
+git clone https://github.com/Moeary/Neirori.git
+cd Neirori
+hf download Moear/Neirori-V1 --local-dir hf_release
+pixi install
+pixi run build-web
+pixi run serve
+```
 
 ```python
 from neirori import Synthesizer
 import soundfile as sf
 
-model = Synthesizer(tier="%s", backend="%s")
-model.set_voice("authorized.wav")
-sf.write("result.wav", model.speak("Hello, 早上好。"), 24000)
-```""" % ("small" if tier == "browser" else tier, backend)
-    docs(p)
-    title = name if tier != "browser" else "Neirori V1 browser assets"
-    meta = """---
-license: cc-by-nc-4.0
-language: [zh, en]
-pipeline_tag: text-to-speech
-tags: [audio, text-to-speech, bilingual, voice-cloning]
----
+model = Synthesizer(root="hf_release", tier="small", backend="onnx")
+model.set_voice("neirori/studio/public/presets/lan.wav")
+sf.write("result.wav", model.speak("晨雾散了。Let's take the ferry."), 24000)
+```
 
-# %s
+Use `backend="torch"` for `base`, `small` or `tiny`, and `backend="onnx"` for `small` or `tiny`.
 
-%s
-
-[Usage and limitations](MODEL_CARD.md) · [Results](BENCHMARKS.md) · [Architecture](ARCHITECTURE.md) · [Checksums](SHA256SUMS.txt)
-
-%s
-""" % (
-        title,
-        description,
-        (p / "MODEL_CARD.md").read_text(encoding="utf8").split("\n", 1)[1].strip(),
-    )
-    (p / "README.md").write_text(meta, encoding="utf8", newline="\n")
-    (p / ".gitattributes").write_text(
+{card_body}
+"""
+    (OUT / "README.md").write_text(readme, encoding="utf8", newline="\n")
+    (OUT / ".gitattributes").write_text(
         "".join(
             f"*.{suffix} filter=lfs diff=lfs merge=lfs -text\n"
-            for suffix in ["safetensors", "onnx", "bin"]
+            for suffix in ("safetensors", "onnx", "bin")
         ),
         encoding="utf8",
         newline="\n",
     )
-    manifest(p)
+
+
+def verify_space():
+    space = SPACE_DIR / "space"
+    archive = SPACE_DIR / "Neirori-Static-Space.zip"
+    if not space.is_dir():
+        return
+    verify(space)
+    if archive.is_file():
+        with zipfile.ZipFile(archive) as z:
+            assert z.testzip() is None
+            assert set(z.namelist()) == {
+                p.relative_to(space).as_posix()
+                for p in space.rglob("*")
+                if p.is_file()
+            }
+            for k in z.namelist():
+                if hashlib.sha256(z.read(k)).hexdigest() != sha(space / k):
+                    raise ValueError(k)
+        print("Neirori-Static-Space.zip", len(z.namelist()), "entries verified")
 
 
 def main():
-    verify(OUT / "space")
-    with zipfile.ZipFile(OUT / "Neirori-Static-Space.zip") as z:
-        assert z.testzip() is None
-        assert set(z.namelist()) == {
-            p.relative_to(OUT / "space").as_posix()
-            for p in (OUT / "space").rglob("*")
-            if p.is_file()
-        }
-        for k in z.namelist():
-            if hashlib.sha256(z.read(k)).hexdigest() != sha(OUT / "space" / k):
-                raise ValueError(k)
-    for name, spec in SPECS.items():
-        card(name, *spec)
-    docs(OUT)
-    (OUT / "README.md").write_text(
-        "# Neirori V1 distribution\n\nUpload each model folder separately. The static Space is in space/ and in the matching ZIP. Keep the weight license, code license, notices and verification files. No repository has been published automatically.\n",
-        encoding="utf8",
-    )
+    verify_weights()
+    sync_frontend()
+    copy_docs(OUT)
+    write_readme()
     manifest(OUT)
+    verify_space()
 
 
 if __name__ == "__main__":

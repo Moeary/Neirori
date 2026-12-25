@@ -1,12 +1,45 @@
-# Reproduce the release workflow
+# Reproduce Data Cleaning, Training, Export and Evaluation
 
-Run commands at the repository root. [Pixi](https://pixi.sh/) manages Python, PyTorch, ONNX Runtime, Node and pnpm. The default and web environments are independent. The training environments assume a compatible CUDA or Ascend runtime and drivers supplied by the host. The NPU feature is Linux-only. CPU works for correctness tests. Use a new output directory for each independent run.
+Run commands from the repository root (`https://github.com/Moeary/Neirori`). Use a fresh output directory for every independent run.
 
-## What is distributed
+- **NVIDIA CUDA (Linux & Windows)**: managed via [Pixi](https://pixi.sh/) (`train-cuda` and `eval` environments).
+- **Huawei Ascend NPU / CANN (Linux)**: run inside an **official Ascend PyTorch + CANN Docker container**, **not Pixi**. `torch_npu`, HCCL and CANN libraries must match the host Ascend driver and firmware ABI.
+- **CPU**: supported for unit tests, local ONNX/PyTorch inference, `prepare clean`, and `prepare pair`.
 
-The public checkpoints contain inference weights. They omit optimizer state, loss heads, private recordings, precomputed feature shards and teacher trajectories. Replaying a published model and retraining from the public recipes are different operations. Training uses a new order if the manifest, number of workers or generated trajectories change. These scripts expose the original computations in portable modules. They do not promise to reconstruct the original training run bit for bit.
+---
 
-Place the unpacked Hub snapshots under `hf_release/` without renaming them. Base needs `Neirori-V1-Base/model.safetensors`. The students need `Neirori-V1-Small/` and `Neirori-V1-Tiny/` with `model.safetensors` and `onnx/` under each. Supply both `model.safetensors` and `vocos_tiny.onnx` under `Neirori-Vocos-Tiny-V1/`. The browser-only release is a separate `browser/` tree. Verify each manifest before use.
+## 1. Published Weights Layout (`Moear/Neirori-V1`)
+
+The Hugging Face model repository [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) distributes inference-only weights. It omits optimizer state, training-only speaker heads, raw/private recordings, feature shards and teacher trajectories. Retraining from the public recipes exercises the same computations in portable modules, without claiming bit-identical replay of the original training run.
+
+Download the full repository directly into `hf_release/`:
+
+```sh
+hf download Moear/Neirori-V1 --local-dir hf_release
+```
+
+Expected layout under `hf_release/`:
+
+```text
+hf_release/
+├── base/
+│   └── neirori-v1-base.safetensors          # 49.39M FP32 PyTorch acoustic base
+├── small/
+│   ├── neirori-v1-small.safetensors         # 15.24M FP32 PyTorch acoustic student
+│   └── onnx/                                # voice_encoder.onnx, text_duration.onnx, dit_step.onnx, weights.bin, model.json
+├── tiny/
+│   ├── neirori-v1-tiny.safetensors          # 6.96M FP32 PyTorch acoustic student
+│   └── onnx/                                # voice_encoder.onnx, text_duration.onnx, dit_step.onnx, weights.bin, model.json
+├── vocos-tiny/
+│   ├── neirori-v1-vocos-tiny.safetensors    # 2.48M FP32 PyTorch GAN vocoder
+│   └── neirori-v1-vocos-tiny.onnx           # FP16-storage ONNX GAN vocoder
+├── frontend/
+│   ├── neirori-v1-lexicon-bi.json           # 279-symbol bilingual lexicon
+│   └── neirori-v1-mel.f32                   # 100-band Mel filter bank
+└── SHA256SUMS.txt
+```
+
+Verify the local build, tests and audit:
 
 ```sh
 pixi run build-web
@@ -15,78 +48,369 @@ pixi run -e web test-web
 pixi run audit
 ```
 
-The release integration tests require these files. Without the release tree, Python skips the waveform cases. The web tests require installed Google Chrome. The Python and JS suites independently encode 201,089 dictionary entries and probes, with an identical digest of the complete sequence of token IDs. DSP tests use two authorized voice presets and deterministic noise. The browser test uses Chrome's simulated capture device. It exercises the real MediaRecorder and IndexedDB APIs.
+Without `hf_release/`, Python skips waveform integration tests. `test-web` requires installed Google Chrome.
 
-## Data preparation
+---
 
-Use only licensed training sources and globally unique speaker IDs. For a corpus without IDs, first cluster speaker embeddings and audit the resulting groups. Keep each identity in exactly one split across corpora and languages. Check source permissions and duplicates before generating the manifest. Benchmark directories, prompt audio, generated benchmark audio and test text must stay outside the training tree.
+## 2. Environment Setup (CUDA vs Huawei Ascend CANN)
 
-The manifest is UTF-8 JSON Lines. Each row has `audio` relative to the manifest, a stable `id` within its corpus, `speaker`, `lang` (zh or en), `split` (train, valid, dev or test), `corpus` and `text`. Approved corpus labels are `aishell3`, `libritts-r`, `emilia-zh`, `emilia-yodas-zh` and `emilia-en`. An optional `mos` field enables quality filtering. Long recordings can include a time-ordered `words` list of objects with `start` and `end` times in seconds and `text`.
+### Track A · NVIDIA CUDA (Recommended via Pixi)
+
+Install the CUDA training environment (PyTorch `2.8.0+cu128` + `torchaudio==2.8.0+cu128`) and the data/eval environment:
 
 ```sh
+pixi install
+pixi install -e train-cuda
+pixi install -e eval
+```
+
+Quick GPU sanity check:
+
+```sh
+pixi run -e train-cuda python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+Notes for NVIDIA CUDA:
+- **Precision & attention**: pass `--device cuda --bf16` on Ampere/Ada/Hopper+ GPUs (`sm_80+`). The acoustic model uses `torch.amp.autocast("cuda", dtype=torch.bfloat16)` and standard scaled dot-product attention.
+- **Distributed training**: Linux multi-GPU uses `torchrun --standalone --nproc-per-node=<N>` with `nccl`. Single-GPU `--device cuda --bf16` works on both Linux and Windows.
+- **External `speakerlab`**: clone [3D-Speaker](https://github.com/modelscope/3D-Speaker) (revision matching the 80-band, 192-dim `pretrained_eres2net.ckpt`) to a local directory outside this repo and add it to `PYTHONPATH` during annotation, perceptual-teacher training, acoustic training, GAN vocoder training and evaluation:
+  ```sh
+  # Linux / macOS
+  export PYTHONPATH=/path/to/3D-Speaker:$PYTHONPATH
+  # Windows PowerShell 7
+  $env:PYTHONPATH = "D:\path\to\3D-Speaker"
+  ```
+- **GPU annotation (`annotate`)**: on Linux, PyPI `torch==2.8.0` inside `pixi -e eval` includes CUDA support (`--device cuda`). On Windows, run `annotate` on CPU or on a Linux CUDA host.
+
+### Track B · Huawei Ascend NPU / CANN (Recommended via Official Container, NOT Pixi)
+
+Do **not** install `torch_npu` through Pixi on Huawei Ascend hosts. Use an official Huawei Ascend PyTorch + CANN Docker container whose CANN toolkit and `torch_npu` match the host Ascend driver/firmware (recommended: **PyTorch 2.8 + `torch_npu 2.8` + CANN 8.x/9.x**).
+
+1. Launch the Ascend container with only your allocated NPU devices mapped (adjust `/dev/davinci*` and host paths to match your cluster):
+
+```sh
+docker run -it --rm \
+  --name neirori-ascend \
+  --ipc=host \
+  --shm-size=64g \
+  --device=/dev/davinci0 \
+  --device=/dev/davinci1 \
+  --device=/dev/davinci_manager \
+  --device=/dev/devmm_svm \
+  --device=/dev/hisi_hdc \
+  -v /usr/local/Ascend/driver:/usr/local/Ascend/driver:ro \
+  -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi:ro \
+  -v /path/to/Neirori:/work/Neirori \
+  -v /path/to/data:/work/data \
+  -v /path/to/metrics:/work/metrics:ro \
+  -v /path/to/3D-Speaker:/work/3D-Speaker:ro \
+  -v /path/to/runs:/work/runs \
+  -w /work/Neirori \
+  <your-ascend-pytorch-cann-image> bash
+```
+
+2. Inside the container, load CANN environment variables and install `neirori` **without replacing the container's `torch` / `torch_npu`**:
+
+```sh
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+export PYTHONPATH=/work/3D-Speaker:$PYTHONPATH
+export ASCEND_RT_VISIBLE_DEVICES=0,1
+
+# Install neirori editable without overwriting container PyTorch / torch_npu
+pip install --no-build-isolation --no-deps -e .
+pip install pyyaml safetensors soundfile soxr pypinyin onnx onnxruntime
+
+# Additional packages needed for data cleaning, annotation and evaluation
+pip install pyloudnorm funasr==1.2.7 transformers==4.57.3 jiwer==3.0.5 zhconv==1.4.3 \
+  opencc-python-reimplemented zhon rapidfuzz
+
+# Sanity check
+python -c "import torch, torch_npu; print(torch.__version__, torch_npu.__version__, torch.npu.device_count())"
+```
+
+What `neirori` automatically configures when `--device npu --bf16` is passed:
+- Calls `torch.npu.set_device(LOCAL_RANK)` and initializes `hccl` under `torchrun`.
+- Disables HF32 (`torch.npu.conv.allow_hf32 = False`, `torch.npu.matmul.allow_hf32 = False`) for numerical stability in flow matching and Reflow rollouts.
+- Enables `torch_npu.npu_fusion_attention` (`BNSD`, BF16) inside DiT attention blocks during training.
+- Keep precomputed `.npz` shards on fast local storage (not slow network filesystems) and size `--batch` per process to fit available HBM per die.
+
+---
+
+## 3. Data Cleaning, Alignment and Pairing
+
+Use only licensed speech corpora with globally unique speaker IDs. Keep each speaker strictly in one split (`train`, `valid`, `dev` or `test`) across all corpora and languages. Benchmark corpora (`Seed-TTS-Eval`, `CV3-Eval`), prompts and test texts must stay completely outside the training tree.
+
+### Input manifest (`data/source.jsonl`)
+
+UTF-8 JSON Lines. Required fields per row:
+- `audio`: path relative to `source.jsonl`
+- `id`: stable utterance ID within its corpus
+- `speaker`: globally disambiguated speaker ID
+- `lang`: `"zh"` or `"en"`
+- `split`: `"train"`, `"valid"`, `"dev"` or `"test"`
+- `corpus`: one of `aishell3`, `libritts-r`, `emilia-zh`, `emilia-yodas-zh`, `emilia-en`
+- `text`: transcript
+- Optional: `mos` (quality filter), `words` (list of `{start, end, text}` in seconds for windowing long recordings)
+
+Required external models under `metrics/` for annotation:
+- `metrics/seaco` (SeACo-Paraformer for Mandarin CIF timestamps)
+- `metrics/wav2vec2` ([wav2vec2-base-960h](https://huggingface.co/facebook/wav2vec2-base-960h) for English CTC alignment)
+- `metrics/wavlm-base-plus-sv` (WavLM speaker embeddings for within-speaker outlier clustering)
+- `metrics/pretrained_eres2net.ckpt` (80-band, 192-dim 3D-Speaker ERes2Net checkpoint; `3D-Speaker` on `PYTHONPATH`)
+
+### Pipeline stages
+
+1. **`prepare clean`** (CPU): decodes mono audio, trims silence edges, rejects clipping / excessive silence / poor noise floor, normalizes to −23 LUFS, and writes 24 kHz PCM + 100-band log-Mel + F0 + energy `.npz` shards plus `clean.jsonl`.
+2. **`annotate`** (CUDA / Ascend NPU / CPU, multi-card shardable via `torchrun`): runs on `train` rows only; extracts SeACo CIF (ZH), wav2vec2 CTC log-probs (EN), WavLM-SV (512-d) and ERes2Net (192-d) vectors into `data/labels/`.
+3. **`prepare pair`** (CPU): verifies canonical transcript match, computes phone durations (CIF initial/final split for ZH, character-to-phone CTC alignment for EN), clusters WavLM vectors per speaker (`0.78` centroid threshold for AISHELL-3, `0.86` otherwise; up to 64 nearest candidates with cosine ≥ `0.80`), enforces cross-split speaker & audio-hash leakage checks, and writes `pairs.jsonl` + `*.vectors.npz`.
+
+#### Commands · NVIDIA CUDA (Pixi)
+
+```sh
+# Pass 1: audio cleaning & feature extraction (CPU)
 pixi run -e eval prepare clean data/source.jsonl data/corpus
-pixi run -e eval annotate data/corpus metrics data/labels --device cpu
+
+# Pass 2: ASR alignment & speaker embedding extraction
+# Linux single-GPU CUDA:
+PYTHONPATH=/path/to/3D-Speaker pixi run -e eval annotate data/corpus metrics data/labels --device cuda
+# Linux multi-GPU CUDA (shards clean.jsonl across GPUs automatically):
+PYTHONPATH=/path/to/3D-Speaker pixi run -e eval torchrun --standalone --nproc-per-node=4 \
+  -m neirori.pipelines.data_prep.annotate data/corpus metrics data/labels --device cuda
+# CPU fallback (e.g., Windows without CUDA eval env):
+PYTHONPATH=/path/to/3D-Speaker pixi run -e eval annotate data/corpus metrics data/labels --device cpu
+
+# Pass 3: transcript/timing validation, speaker clustering & cross-utterance pairing (CPU)
 pixi run -e eval prepare pair data/labels data/corpus
 ```
 
-The first pass decodes mono audio, trims edges, rejects clipping, long silence and poor noise floors, normalizes to −23 LUFS, and stores 24 kHz audio, 100 Mel bands, F0 and energy. The second pass annotates only training rows. It uses SeACo CIF for Mandarin and CTC emissions from [wav2vec2-base-960h](https://huggingface.co/facebook/wav2vec2-base-960h) for English. Within each supplied speaker ID, cosine clustering of WavLM vectors separates likely outliers. Centroid thresholds are .78 for AISHELL-3 and .86 otherwise. The search considers up to 64 nearest candidates and requires a cosine of at least .80. The pairing pass requires canonical transcript agreement, valid frame coverage, finite speaker vectors and a different utterance of the same speaker. English phone durations are derived from character alignment. Chinese initials split within character windows. These are estimated boundaries. Speaker and audio hashes are checked across splits. Global identities must already be disambiguated by the manifest author.
-
-Annotation needs `metrics/seaco`, `metrics/wav2vec2`, `metrics/wavlm-base-plus-sv` and `metrics/pretrained_eres2net.ckpt`. Make the [3D-Speaker](https://github.com/modelscope/3D-Speaker) checkout importable as `speakerlab` in annotation, training and evaluation environments. Use a reviewed version matching the 80-band, 192-dimensional ERes2Net checkpoint. Third-party source trees and scoring networks are intentionally not vendored. Keep them in a separate local tools directory on PYTHONPATH with their upstream dependencies installed.
-
-## Training
+#### Commands · Huawei Ascend CANN (Inside Container)
 
 ```sh
-pixi run python -m neirori.training.perceptual data/corpus runs/mel --speaker metrics/pretrained_eres2net.ckpt --device cpu
-pixi run train --config neirori/configs/train/base_bilingual.yaml --data data/corpus --out runs/base --perceptual runs/mel/mel-015000.pt --device cpu --batch 1
+# Pass 1: audio cleaning & feature extraction (CPU)
+python -m neirori.pipelines.data_prep.prepare clean /work/data/source.jsonl /work/data/corpus
+
+# Pass 2: multi-die NPU alignment & speaker extraction (HCCL sharding)
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.pipelines.data_prep.annotate /work/data/corpus /work/metrics /work/data/labels --device npu
+
+# Pass 3: validation, speaker clustering & pairing (CPU)
+python -m neirori.pipelines.data_prep.prepare pair /work/data/labels /work/data/corpus
 ```
 
-Use `--init` with a compatible acoustic checkpoint to warm-start. A new optimizer and EMA are created. Omit it for random initialization or teacher-guided student pruning. To restore optimizer, EMA and schedule, use `--resume` with the same configuration, teacher inputs, batch size, stage and worker count. For distributed training substitute `pixi run -e train-cuda torchrun --standalone --nproc-per-node=2 -m neirori.training.trainer` for `pixi run train` and pass `--device cuda --bf16` in place of the CPU device. Use `train-npu` and `--device npu` on a compatible Ascend host. Batch size is per process. Only use devices allocated to you.
+---
 
-The released Base continued the original Mandarin model for 28,000 bilingual steps. Small used 15,000 recovery steps and 5,000 Reflow steps. The final Tiny started from the 15,000-step recovery checkpoint, received another 40,000 recovery steps with Small as assistant and 65% Mandarin sampling, then 8,000 Reflow steps. Its original 5,000-step Reflow branch is the early result in the benchmark table.
+## 4. Training Pipeline (CUDA vs Ascend CANN)
+
+### Checkpoint flags & training schedule summary
+
+- `--init <ckpt>`: warm-start model weights from a `.pt` or `.safetensors` checkpoint with a fresh optimizer, LR schedule and EMA.
+- `--resume <ckpt>`: exact continuation restoring weights, EMA, optimizer and step (requires matching config, stage, world size and per-process `--batch`).
+- `--batch` is always **per process**.
+- Released V1 schedule:
+  1. **MelERes2Net perceptual teacher**: 15,000 steps (`runs/mel/mel-015000.pt`).
+  2. **Base** (`base_bilingual.yaml`): 28,000 bilingual steps (`zh=0.55`).
+  3. **Small** (`distill_small.yaml`): structured pruning from Base → Stage A 15,000 steps → Stage B Reflow 5,000 steps.
+  4. **Tiny** (`pretrain_tiny.yaml` → `distill_tiny.yaml`): structured pruning from Base → initial Stage A 15,000 steps → extended Stage A 40,000 steps with Small Stage A as `--assistant` (`zh=0.65`) → Stage B Reflow 8,000 steps (`zh=0.60`).
+  5. **Vocos-Tiny GAN** (`vocoder_gan.py`): adversarially fine-tuned compact vocoder; released checkpoint selected at step 2,000.
+
+### Track A · NVIDIA CUDA Commands (Pixi `train-cuda`)
+
+Set `PYTHONPATH` to your local `3D-Speaker` checkout before running training. For single-GPU runs (Linux or Windows), invoke `pixi run -e train-cuda python -m ...` directly; for Linux multi-GPU runs, prefix with `torchrun --standalone --nproc-per-node=<N>`.
 
 ```sh
-pixi run train --config neirori/configs/train/distill_small.yaml --data data/corpus --out runs/small-a --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage A --batch 1
-pixi run train --config neirori/configs/train/distill_small.yaml --data data/corpus --out runs/small-b --perceptual runs/mel/mel-015000.pt --base hf_release/Neirori-V1-Base/model.safetensors --stage B --init runs/small-a/small-A-00015000.pt --cache runs/trajectories --batch 1
+# 1) Mel-domain perceptual speaker teacher
+pixi run -e train-cuda python -m neirori.training.perceptual \
+  data/corpus runs/mel --speaker metrics/pretrained_eres2net.ckpt --device cuda --batch 16
+
+# 2) Base acoustic model (multi-GPU example; omit torchrun for 1 GPU)
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/base_bilingual.yaml \
+  --data data/corpus --out runs/base \
+  --perceptual runs/mel/mel-015000.pt \
+  --device cuda --bf16 --batch 24
+
+# 3) Small: structured pruning + Stage A distillation -> Stage B Reflow
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_small.yaml \
+  --data data/corpus --out runs/small-a \
+  --perceptual runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage A --device cuda --bf16 --batch 24
+
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_small.yaml \
+  --data data/corpus --out runs/small-b \
+  --perceptual runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage B --init runs/small-a/small-A-00015000.pt \
+  --cache runs/trajectories-small --device cuda --bf16 --batch 24
+
+# 4) Tiny: initial Stage A -> extended Stage A (Small assistant) -> Stage B Reflow
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/pretrain_tiny.yaml \
+  --data data/corpus --out runs/tiny-a0 \
+  --perceptual runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage A --device cuda --bf16 --batch 24
+
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_tiny.yaml \
+  --data data/corpus --out runs/tiny-a \
+  --perceptual runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --init runs/tiny-a0/tiny-A-00015000.pt \
+  --assistant runs/small-a/small-A-00015000.pt \
+  --stage A --device cuda --bf16 --batch 24
+
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_tiny.yaml \
+  --data data/corpus --out runs/tiny-b \
+  --perceptual runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage B --init runs/tiny-a/tiny-A-00040000.pt \
+  --cache runs/trajectories-tiny --device cuda --bf16 --batch 24
+
+# 5) Vocos-Tiny GAN fine-tuning
+pixi run -e train-cuda torchrun --standalone --nproc-per-node=2 \
+  -m neirori.training.vocoder_gan \
+  --device cuda --data data/corpus \
+  --vocoder hf_release/vocos-tiny/neirori-v1-vocos-tiny.safetensors \
+  --speaker metrics/pretrained_eres2net.ckpt \
+  --out runs/voc --batch 4
 ```
 
-For Tiny change the first recipe to `pretrain_tiny.yaml`. Then use `distill_tiny.yaml` stage A with `--init` pointing to the initial Tiny A checkpoint and `--assistant` pointing to the Small A checkpoint. Use the extended Tiny A checkpoint for stage B. Keep Base as the 16-step trajectory teacher. The optional cache stores up to about 99,840 endpoint pairs keyed to the dataset, worker and teacher. Regenerate after changing any input features. Every fourth batch is real speech. The others alternate two and four differentiable steps. The portable sampler matches the mixture in expectation, without a minimum number of unique clusters per replay pool.
+### Track B · Huawei Ascend CANN Commands (Inside Ascend Container)
+
+Ensure `source /usr/local/Ascend/ascend-toolkit/set_env.sh`, `ASCEND_RT_VISIBLE_DEVICES`, and `PYTHONPATH=/work/3D-Speaker` are exported in the container shell.
 
 ```sh
-pixi run -e train-cuda python -m neirori.training.vocoder_gan --device cuda --data data/corpus --vocoder hf_release/Neirori-Vocos-Tiny-V1/model.safetensors --speaker metrics/pretrained_eres2net.ckpt --out runs/voc
-pixi run python -m neirori.export.weights runs/small-b/small-B-00005000.pt runs/model.safetensors small
-pixi run export-onnx --root hf_release --out runs/graphs
+# 1) Mel-domain perceptual speaker teacher
+torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.perceptual \
+  /work/data/corpus /work/runs/mel \
+  --speaker /work/metrics/pretrained_eres2net.ckpt \
+  --device npu --batch 16
+
+# 2) Base acoustic model (HCCL + BF16 + npu_fusion_attention, HF32 off)
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/base_bilingual.yaml \
+  --data /work/data/corpus --out /work/runs/base \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --device npu --bf16 --batch 24
+
+# 3) Small: Stage A distillation -> Stage B Reflow
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_small.yaml \
+  --data /work/data/corpus --out /work/runs/small-a \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage A --device npu --bf16 --batch 24
+
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_small.yaml \
+  --data /work/data/corpus --out /work/runs/small-b \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage B --init /work/runs/small-a/small-A-00015000.pt \
+  --cache /work/runs/trajectories-small --device npu --bf16 --batch 24
+
+# 4) Tiny: initial Stage A -> extended Stage A (Small assistant) -> Stage B Reflow
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/pretrain_tiny.yaml \
+  --data /work/data/corpus --out /work/runs/tiny-a0 \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage A --device npu --bf16 --batch 24
+
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_tiny.yaml \
+  --data /work/data/corpus --out /work/runs/tiny-a \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --init /work/runs/tiny-a0/tiny-A-00015000.pt \
+  --assistant /work/runs/small-a/small-A-00015000.pt \
+  --stage A --device npu --bf16 --batch 24
+
+torchrun --standalone --nproc-per-node=8 \
+  -m neirori.training.trainer \
+  --config neirori/configs/train/distill_tiny.yaml \
+  --data /work/data/corpus --out /work/runs/tiny-b \
+  --perceptual /work/runs/mel/mel-015000.pt \
+  --base hf_release/base/neirori-v1-base.safetensors \
+  --stage B --init /work/runs/tiny-a/tiny-A-00040000.pt \
+  --cache /work/runs/trajectories-tiny --device npu --bf16 --batch 24
+
+# 5) Vocos-Tiny GAN fine-tuning
+torchrun --standalone --nproc-per-node=4 \
+  -m neirori.training.vocoder_gan \
+  --device npu --data /work/data/corpus \
+  --vocoder hf_release/vocos-tiny/neirori-v1-vocos-tiny.safetensors \
+  --speaker /work/metrics/pretrained_eres2net.ckpt \
+  --out /work/runs/voc --batch 4
 ```
 
-The GAN entry point fine-tunes a compact decoder. Its discriminators are used only during training. The released vocoder was selected at step 2,000. The checkpoint converter accepts `base`, `small`, `tiny` or `voc`. For a new export assemble all model folders under a fresh root first. The browser exporter checks a reference utterance. Call `verify_duration` with a larger independent development list before a release. The benchmark corpora are never calibration inputs.
+The optional Reflow `--cache` stores up to ~99,840 endpoint pairs keyed to dataset, worker and teacher; regenerate it after changing features or teacher checkpoints. Every fourth Reflow batch is real speech; the others alternate 2- and 4-step differentiable rollouts.
 
-## Frozen evaluation
+---
 
-Acquire and verify the corpora independently under their own licenses. Keep test inputs read-only. The Seed tree should contain `zh/meta.lst` and `en/meta.lst`, prompt paths relative to the language and target files under `wavs/`. Obtain the [target recording archive](https://huggingface.co/datasets/hhqx/seedtts_testset/tree/9537716e9ed3f144f40d7e29075e2bdfe894ade3) and [official scoring code](https://github.com/BytedanceSpeech/seed-tts-eval/tree/752f4297f090c46bb1a55a1f7439e5944ddefe8d). For [CV3-Eval](https://github.com/FunAudioLLM/CV3-Eval), keep the upstream data and utils directories with the original prompt path structure.
+## 5. Weight Conversion & Browser ONNX Export
 
-Supply a local `metrics/` directory. Review the external Python code before scoring. The runner imports the upstream ECAPA head and DNSMOS implementation and evaluates the official text normalization function.
+Convert trained EMA `.pt` checkpoints to clean FP32 `.safetensors` matching the `Moear/Neirori-V1` layout, then export the mixed-precision browser ONNX graphs:
 
-| Path under metrics | Required resource |
+```sh
+pixi run python -m neirori.export.weights runs/base/base-A-00028000.pt runs/stage/base/neirori-v1-base.safetensors base
+pixi run python -m neirori.export.weights runs/small-b/small-B-00005000.pt runs/stage/small/neirori-v1-small.safetensors small
+pixi run python -m neirori.export.weights runs/tiny-b/tiny-B-00008000.pt runs/stage/tiny/neirori-v1-tiny.safetensors tiny
+pixi run python -m neirori.export.weights runs/voc/vocoder-002000.pt runs/stage/vocos-tiny/neirori-v1-vocos-tiny.safetensors voc
+
+pixi run export-onnx --root runs/stage --out runs/graphs
+```
+
+`runs/graphs/` emits `vocos_tiny.onnx` (copy to `vocos-tiny/neirori-v1-vocos-tiny.onnx`) and `small/` + `tiny/` (copy to `small/onnx/` and `tiny/onnx/`). Before publishing, verify durations on an independent development set via `verify_duration` (never calibrate on benchmark corpora), then run `pixi run release`.
+
+---
+
+## 6. Frozen Evaluation (`Seed-TTS-Eval` & `CV3-Eval`)
+
+Acquire and verify the evaluation corpora independently under their licenses and keep test inputs read-only:
+- **Seed-TTS-Eval**: `zh/meta.lst`, `en/meta.lst`, relative prompt audio and `wavs/` from [seedtts_testset](https://huggingface.co/datasets/hhqx/seedtts_testset/tree/9537716e9ed3f144f40d7e29075e2bdfe894ade3) plus [official scoring code](https://github.com/BytedanceSpeech/seed-tts-eval/tree/752f4297f090c46bb1a55a1f7439e5944ddefe8d).
+- **CV3-Eval**: [FunAudioLLM/CV3-Eval](https://github.com/FunAudioLLM/CV3-Eval) `data/` and `utils/` preserving the original prompt paths.
+
+Required local `metrics/` directory:
+
+| Path under `metrics/` | Required resource |
 |---|---|
-| seedcode/ | Pinned Seed checkout including run_wer.py and thirdparty/UniSpeech |
-| para/ | [Plain Paraformer](https://modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch), revision 6059253cbfda9ea43d6c6f198d38854f09adb298 |
-| seaco/ | [SeACo-Paraformer](https://modelscope.cn/models/iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch) |
-| wavlm_large_finetune.pth | [WavLM-Large SV checkpoint](https://huggingface.co/bezzam/wavlm_large_finetune_seed_tts_eval/tree/f127f699a44abb1c6e05f03522bd1b8c48be3184) with the [S3PRL backbone](https://github.com/s3prl/s3prl/tree/ec8064b5889f81ca460fbe2c094ce576a6f120b7/s3prl/upstream/wavlm) |
-| utmos22_strong_step7459_v1.pt | [UTMOS22 Strong](https://huggingface.co/k2-fsa/TTS_eval_models/commit/64e06a06a69b4d05cd744e5f8f9ea4faf7e8ee1a) with [SpeechMOS](https://github.com/tarepan/SpeechMOS/tree/ed25eacbfa42b99156c36ebec67a733b5dbb9b79) |
-| DNSMOS/ | Upstream dnsmos_local_wavscp.py beside a DNSMOS subfolder containing sig_bak_ovr.onnx and model_v8.onnx |
-| pretrained_eres2net.ckpt | 3D-Speaker ERes2Net, 192 features |
-| whisper-large-v3/ | Full 32-layer Whisper for Seed English |
-| whisper-large-v3-turbo/ and wavlm-base-plus-sv/ | CV3 only for evaluation |
+| `seedcode/` | Pinned Seed checkout including `run_wer.py` and `thirdparty/UniSpeech` |
+| `para/` | [Plain Paraformer](https://modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-pytorch), rev `6059253cbfda9ea43d6c6f198d38854f09adb298` |
+| `seaco/` | [SeACo-Paraformer](https://modelscope.cn/models/iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch) |
+| `wavlm_large_finetune.pth` | [WavLM-Large SV](https://huggingface.co/bezzam/wavlm_large_finetune_seed_tts_eval/tree/f127f699a44abb1c6e05f03522bd1b8c48be3184) + [S3PRL](https://github.com/s3prl/s3prl/tree/ec8064b5889f81ca460fbe2c094ce576a6f120b7/s3prl/upstream/wavlm) |
+| `utmos22_strong_step7459_v1.pt` | [UTMOS22 Strong](https://huggingface.co/k2-fsa/TTS_eval_models/commit/64e06a06a69b4d05cd744e5f8f9ea4faf7e8ee1a) + [SpeechMOS](https://github.com/tarepan/SpeechMOS/tree/ed25eacbfa42b99156c36ebec67a733b5dbb9b79) |
+| `DNSMOS/` | Upstream `dnsmos_local_wavscp.py` beside `DNSMOS/{sig_bak_ovr.onnx,model_v8.onnx}` |
+| `pretrained_eres2net.ckpt` | 3D-Speaker ERes2Net (80-band, 192-dim) |
+| `whisper-large-v3/` | Full 32-layer Whisper for Seed English |
+| `whisper-large-v3-turbo/` & `wavlm-base-plus-sv/` | CV3 evaluation |
 
-Make the pinned S3PRL and SpeechMOS source trees importable alongside speakerlab. The Seed runner checks the full SHA-256 of both SV and UTMOS files and loads the SV network strictly, excluding the training-only classification projection. Do not substitute WavLM Base for Seed SIM-o.
+Add pinned S3PRL, SpeechMOS and 3D-Speaker (`speakerlab`) to `PYTHONPATH`. The Seed runner checks full SHA-256 digests on WavLM-Large and UTMOS22 Strong.
 
 ```sh
 pixi run -e eval benchmark seed-zh gt --data data/seed --metrics metrics --out runs/verify --verify-only
 pixi run -e eval benchmark seed-zh gt --data data/seed --metrics metrics --out runs/gt-zh
 pixi run -e eval benchmark seed-en gt --data data/seed --metrics metrics --out runs/gt-en
-pixi run -e eval benchmark seed-zh small --data data/seed --metrics metrics --out runs/zh-small
-pixi run -e eval benchmark seed-zh tiny --data data/seed --metrics metrics --out runs/zh-tiny
-pixi run -e eval benchmark cv3 tiny --data data/cv3 --metrics metrics --out runs/cv3-tiny
+pixi run -e eval benchmark seed-zh small --root hf_release --data data/seed --metrics metrics --out runs/zh-small
+pixi run -e eval benchmark seed-zh tiny --root hf_release --data data/seed --metrics metrics --out runs/zh-tiny
+pixi run -e eval benchmark cv3 tiny --root hf_release --data data/cv3 --metrics metrics --out runs/cv3-tiny
 pixi run python -m neirori.pipelines.benchmarks.bootstrap runs/zh-tiny/scores.jsonl runs/zh-small/scores.jsonl
 ```
 
-Repeat the Seed command with `base`, `small` and `tiny` for both languages, then repeat CV3 for Small. Each run writes a new directory. The verification pass enforces expected row counts, unique keys and in-tree audio paths. Record the exact evaluator and model revisions with the results. Compare the ground-truth rows before interpreting model scores. The runner emits rates as fractions. Multiply by 100 for percentages. Keep generated evaluation audio and per-item records private.
+Repeat Seed for `base`, `small` and `tiny` in both languages, and CV3 for `small`. Error rates are emitted as fractions (multiply by 100 for percentages). Keep generated evaluation audio private.

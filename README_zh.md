@@ -1,25 +1,26 @@
 <p align="center"><img src="docs/assets/neirori-logo.png" width="440" alt="Neirori"></p>
 <p align="center"><strong>一段声音，一篇中英双语文稿，在浏览器里直接朗读。</strong></p>
-<p align="center"><a href="README.md">English</a> · <a href="#试用声音工作室">工作室</a> · <a href="docs/ARCHITECTURE.md">架构</a> · <a href="docs/BENCHMARKS.md">评测</a> · <a href="docs/HUGGINGFACE_DEPLOY.md">静态部署</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="https://huggingface.co/Moear/Neirori-V1">模型权重 (HF)</a> · <a href="https://huggingface.co/spaces/Moear/Neirori">在线体验 Space</a> · <a href="docs/ARCHITECTURE.md">架构</a> · <a href="docs/BENCHMARKS.md">评测</a> · <a href="docs/REPRODUCE.md">训练与清洗 (CUDA / CANN)</a></p>
 
-Neirori 可以用同一个音色朗读普通话、英文或中英混排文章。提供几秒参考录音即可，无需填写参考录音的转写。声音工作室在设备上完成合成，支持一边生成一边播放，最后导出完整的 24 kHz 单声道 WAV。仓库还提供清洗、训练、剪枝、蒸馏、推理、导出和评测代码。
+Neirori 可以用同一个音色朗读普通话、英文或中英混排文章。提供几秒参考录音即可，无需填写参考录音的转写。声音工作室在设备上完成合成，支持一边生成一边播放，最后导出完整的 24 kHz 单声道 WAV。仓库（[Moeary/Neirori](https://github.com/Moeary/Neirori)）包含完整的数据清洗、NVIDIA CUDA 与华为昇腾 CANN 训练、剪枝、蒸馏、推理、导出和评测代码。
 
 **日常朗读建议先用 Small。** Tiny 的核心下载量少约 11.78 MB，在实测设备上用四线程 CPU 合成时，耗时约为 Small 的一半。两档都能切换为两步采样。Base 为 16 步 PyTorch 底座，适合服务端推理与微调。
 
-| 模型 | 参数量（百万） | 核心 MB | 步数 · τ | WebGPU | WASM ×4 | WASM ×1 |
-|---|---:|---:|---:|---:|---:|---:|
-| Neirori-V1-Base | 49.39 + 2.48 | — | 16 · .64 | — | — | — |
-| Neirori-V1-Small | 15.24 + 2.48 | 33.218 | 4 · .50 | .0280 | .1059 | .2152 |
-| Neirori-V1-Tiny | 6.96 + 2.48 | 21.441 | 4 · .40 | .0253 | .0559 | .1081 |
-| Neirori-Vocos-Tiny-V1 | 2.48 | 4.992 | — | — | — | — |
+| 模型 | [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) 内路径 | 参数量（百万） | 核心 MB | 步数 · τ | WebGPU | WASM ×4 | WASM ×1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Neirori-V1-Base | `base/neirori-v1-base.safetensors` | 49.39 + 2.48 | — | 16 · .64 | — | — | — |
+| Neirori-V1-Small | `small/neirori-v1-small.safetensors` + `small/onnx/` | 15.24 + 2.48 | 33.218 | 4 · .50 | .0280 | .1059 | .2152 |
+| Neirori-V1-Tiny | `tiny/neirori-v1-tiny.safetensors` + `tiny/onnx/` | 6.96 + 2.48 | 21.441 | 4 · .40 | .0253 | .0559 | .1081 |
+| Neirori-Vocos-Tiny-V1 | `vocos-tiny/neirori-v1-vocos-tiny.{safetensors,onnx}` | 2.48 | 4.992 | — | — | — | — |
 
 声学模型与声码器的参数量分开列出。浏览器核心体积按十进制计算，包含单档声学模型、共享 GAN 声码器和双语词典，不含网页、推理运行时与预置音频。最后三列为 Chrome 预热后的实时率 RTF，越低越快。实测设备为 RTX 4070 Laptop GPU 与 i9-13900HX。首次加载、参考编码和首包延迟见[完整评测](docs/BENCHMARKS.md)。
 
 ## 试用声音工作室
 
-安装 [Pixi](https://pixi.sh/)，将浏览器权重包解压到 `hf_release/browser/`。如果分开下载，将 Small、Tiny 和声码器三个目录按表中原名放入 `hf_release/`，构建会合并本地文件。Base 仅用于 PyTorch。Git 仓库包含源码与八段已署名的预置音频，权重单独分发。
+安装 [Pixi](https://pixi.sh/)，直接把统一权重仓库 [`Moear/Neirori-V1`](https://huggingface.co/Moear/Neirori-V1) 下载到 `hf_release/`。Git 仓库仅含源码与八段已署名的预置音频，权重单独分发。
 
 ```sh
+hf download Moear/Neirori-V1 --local-dir hf_release
 pixi install
 pixi run build-web
 pixi run serve
@@ -31,9 +32,10 @@ pixi run serve
 
 ### 目录与构建
 
-- [neirori/](neirori/) 包含模型、训练、导出和推理代码。[configs/](neirori/configs/) 提供配置，[pipelines/](neirori/pipelines/) 负责数据处理与评测。
-- [docs/](docs/) 收录架构、实测与复现说明。[scripts/](scripts/) 收录 [测试](scripts/tests/) 和 [发布工具](scripts/tools/)。
-- 在 [neirori/studio/](neirori/studio/) 修改网页源码。构建会重建根目录 `web/`，校验并复制模型、词典和 Mel 滤波器。部署时复制整个 `web/` 即可。请勿在此保存手工修改。Git 忽略 `web/` 和所有 `hf_*/` 目录。
+- [neirori/](neirori/) 包含模型、训练、导出和推理代码，以及 [configs/](neirori/configs/)、[pipelines/](neirori/pipelines/) 和 [Studio 前端源码](neirori/studio/)。
+- [docs/](docs/) 收录架构、实测、[CUDA / 昇腾 CANN 复现指南](docs/REPRODUCE.md)与 [Static Space 部署说明](docs/HUGGINGFACE_DEPLOY.md)。
+- [scripts/](scripts/) 收录[测试](scripts/tests/)和[发布/打包工具](scripts/tools/)。
+- 每次 `pixi run build-web` 会重建被 Git 忽略的根目录 `web/`，并校验安装 ONNX 模型、词典和 Mel 滤波器。`pixi run pack-hf` 会把独立 Static Space 打包到同样被忽略的 `hf_space/`。
 
 `neirori-cli serve` 与 `pixi run serve` 共用本地服务，默认监听 `127.0.0.1:4174`，已配置多线程 WASM 所需的隔离响应头。可用 `--port` 和 `--directory` 指定端口和静态目录。
 
@@ -43,7 +45,7 @@ pixi run serve
 from neirori import Synthesizer
 import soundfile as sf
 
-voice = Synthesizer(tier="small", backend="onnx")
+voice = Synthesizer(root="hf_release", tier="small", backend="onnx")
 voice.set_voice("neirori/studio/public/presets/lan.wav")
 wave = voice.speak("晨雾散了。Let's take the ferry.", steps=4, speed=1.0)
 sf.write("speech.wav", wave, voice.sample_rate, subtype="PCM_16")
@@ -56,9 +58,14 @@ pixi run -e web test-web
 pixi run pack-hf
 ```
 
-遇到长文或含英文单引号的句子，可将命令行里的文本参数换成 `--input script.txt`，文件使用 UTF-8 编码。
+遇到长文或含英文单引号的句子，可将命令行里的文本参数换成 `--input script.txt`（UTF-8）。`backend="torch"` 支持 `base` / `small` / `tiny`，`backend="onnx"` 支持 `small` / `tiny`。
 
-`backend="torch"` 支持全部三档，`backend="onnx"` 支持 Small 和 Tiny。后者默认读取 `hf_release/browser/models`，也能通过 `root` 直接指定模型目录。三张 ONNX 图与共享权重文件须放在同一目录。网页验收使用已安装的 Chrome。打包命令仅在本机生成 [Static Space 发布包](docs/HUGGINGFACE_DEPLOY.md)，不会对外发布。
+### 训练与数据清洗（区分 CUDA 与华为昇腾 CANN）
+
+- **NVIDIA CUDA**：通过 Pixi 的 `train-cuda` 环境运行（`pixi install -e train-cuda`，PyTorch `2.8.0+cu128`，使用 `--device cuda --bf16`，多卡走 `torchrun` + NCCL）。
+- **华为昇腾 NPU（CANN）**：**建议直接走官方 Ascend PyTorch + CANN Docker 容器，不要走 Pixi**，避免 `torch_npu` 与宿主机驱动/CANN ABI 错配。在容器内执行 `pip install --no-build-isolation --no-deps -e .` 后用 `--device npu --bf16` 训练（自动启用 HCCL、`npu_fusion_attention` 并关闭 HF32）。
+
+完整的数据清洗（`prepare clean` → `annotate` → `prepare pair`）、Base / Small / Tiny / Vocos-Tiny 训练、ONNX 导出及评测命令请见 [docs/REPRODUCE.md](docs/REPRODUCE.md)。
 
 ## 工作原理
 
@@ -81,7 +88,7 @@ flowchart LR
 
 条件流匹配、DiT、显式时长、Vocos 和 Reflow 均为已有方法。本项目把无需参考转写的音频前缀、随机韵律预测、少步采样和端侧缓存放在一起设计。Web Worker 提前生成有限数量的分句，AudioWorklet 从环形缓冲中取样播放。缺少 AudioWorklet 时改用 Web Audio 定时队列。
 
-[复现指南](docs/REPRODUCE.md)说明清洗清单、CIF 与 CTC 对齐、说话人隔离、CPU、CUDA、Ascend 训练、断点恢复和导出流程。[架构文档](docs/ARCHITECTURE.md)列出张量接口与量化核验范围。
+[复现指南](docs/REPRODUCE.md)说明清洗清单、CIF 与 CTC 对齐、说话人隔离、NVIDIA CUDA 与华为昇腾 CANN 训练、断点恢复和导出流程。[架构文档](docs/ARCHITECTURE.md)列出张量接口与量化核验范围。
 
 ## 评测结果
 

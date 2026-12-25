@@ -309,7 +309,10 @@ def main(a):
     if a.tier != "gt":
         synth = Synthesizer(a.root, a.tier, "torch" if a.tier == "base" else "onnx")
         if a.tier == "base":
-            synth.engine.voc = Vocoder(a.root / "browser/models/vocos_tiny.onnx")
+            voc = a.root / "vocos-tiny/neirori-v1-vocos-tiny.onnx"
+            if not voc.is_file():
+                voc = a.root / "models/vocos_tiny.onnx"
+            synth.engine.voc = Vocoder(voc)
     results = []
     with (a.out / "scores.jsonl").open("x", encoding="utf8") as f:
         for key, lang, group, ref, text, gt in rows:
