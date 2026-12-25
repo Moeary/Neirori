@@ -1,0 +1,58 @@
+Neirori
+Copyright 2026 Moeary
+
+Original source code, training and evaluation tools, and Studio are provided
+under Apache-2.0. V1 pretrained weights, including converted derivatives,
+are supplied for noncommercial use under CC BY-NC 4.0. See LICENSE and
+LICENSE-WEIGHTS. These grants do not replace rights held by other parties.
+
+Training data and demonstration audio
+* Emilia and Emilia-YODAS, Amphion team, CC BY-NC 4.0.
+  https://huggingface.co/datasets/amphion/Emilia-Dataset
+* AISHELL-3, Beijing Shell Shell Technology Co., Ltd. and contributors.
+  Yao Shi et al., AISHELL-3: A Multi-speaker Mandarin TTS Corpus and the
+  Baselines. Apache-2.0. https://www.openslr.org/93/
+* LibriTTS-R, Google LLC and contributors. Yuma Koizumi et al.,
+  LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus. CC BY 4.0.
+  https://www.openslr.org/141/
+* Six edited AISHELL-3 training clips and two edited LibriTTS-R training
+  clips ship with Studio. See web/public/presets/NOTICE.txt, voices.json
+  and the adjacent licenses for original IDs, modifications and attribution.
+  Display names are aliases. No endorsement is implied.
+
+Language resources and runtime
+* CMU Pronouncing Dictionary, Carnegie Mellon University, BSD-style license.
+  https://github.com/cmusphinx/cmudict. First pronunciations packed into a
+  compact alphabet. Full terms in web/public/licenses/cmudict.txt.
+* pypinyin, mozillazg and contributors, MIT. Dictionary entries transformed
+  for word matching, pronunciation and tone sandhi.
+  https://github.com/mozillazg/python-pinyin
+  See web/public/licenses/pypinyin.txt.
+* ONNX Runtime Web, Microsoft and contributors, MIT.
+  https://github.com/microsoft/onnxruntime
+  See web/public/licenses/onnxruntime.txt. Additional runtime notices are
+  retained alongside the static build.
+* Vocos, Hubert Siuzdak, MIT. https://github.com/gemelo-ai/vocos
+  The compact decoder uses an independent implementation of the backbone,
+  compression and spectral objectives, trained with the 24 kHz Vocos teacher.
+  Its analysis filter bank and periodic window are shared between runtimes.
+* PyTorch, NumPy, SciPy, python-soundfile, libsoxr, safetensors, ONNX, Vite,
+  TypeScript, Playwright and other dependencies remain under their own
+  licenses. See the environment and package lockfiles for resolved versions.
+
+Training and evaluation tools
+FunASR / Paraformer and SeACo, wav2vec 2.0, WavLM, 3D-Speaker ERes2Net,
+Whisper, DNSMOS, S3PRL, UniSpeech, SpeechMOS and UTMOS are credited to
+their respective authors. These auxiliary weights are obtained separately.
+Seed-TTS-Eval (ByteDance) and CV3-Eval (FunAudioLLM) are evaluation-only.
+No prompts, transcripts, targets or synthesized benchmark audio are included.
+See docs/BENCHMARKS.md for specific protocols, links and limitations.
+
+Responsible use
+Obtain permission to clone a voice. Never misrepresent the identity,
+statements or consent of a speaker. Do not use this software for deception,
+fraud, harassment, identity verification or biometric impersonation.
+Label shared synthetic audio. Safeguard voice recordings and delete stored
+references when no longer needed. Local storage is accessible to other
+scripts on the same origin. The models do not authenticate speaker consent
+or embed a guaranteed provenance signal.

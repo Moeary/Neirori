@@ -1,0 +1,10 @@
+opset: 17
+shared: weights.bin
+steps: [2,4]
+max_tokens: 192
+max_frames: 1536
+reference: 512
+prefix: 384
+small: {short_fp32: 2048, linear: int8_per_channel}
+tiny: {fp16_normalization: input_channel_peak, linear: int8_per_channel}
+vocoder: {storage: float16, arithmetic: float32}

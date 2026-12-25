@@ -1,0 +1,2 @@
+Neirori V1 · 研究与非商业演示。训练语料含 Emilia（CC BY-NC 4.0）。仅使用本人或明确获授权的声音。
+CMUdict 词典已压缩并只保留首选读音。中文词典基于 pypinyin 字词表。参见同目录许可。参考语音出处和修改说明见 ../presets/NOTICE.txt。

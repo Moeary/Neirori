@@ -1,0 +1,18 @@
+tier: small
+seed: 141400
+save_every: 1000
+perceptual_stride: 4
+A:
+  steps: 15000
+  lr: 0.00034
+  tail: 1.8e-05
+  warmup: 600
+  hold: 600
+  zh: 0.55
+B:
+  steps: 5000
+  lr: 8.5e-05
+  tail: 8.0e-06
+  warmup: 600
+  hold: 600
+  zh: 0.55

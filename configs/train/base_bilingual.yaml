@@ -1,0 +1,11 @@
+tier: base
+seed: 141400
+save_every: 1000
+perceptual_stride: 4
+A:
+  steps: 28000
+  lr: 0.000245
+  tail: 1.8e-05
+  warmup: 600
+  hold: 600
+  zh: 0.55

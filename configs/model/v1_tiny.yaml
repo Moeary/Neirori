@@ -1,0 +1,10 @@
+tier: tiny
+width: 192
+text_layers: 3
+dit_layers: 6
+heads: 3
+parameters: 6955061
+steps: 4
+temperature: 0.4
+vocabulary: 279
+prefix_frames: 384

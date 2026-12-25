@@ -1,0 +1,10 @@
+tier: base
+width: 384
+text_layers: 6
+dit_layers: 16
+heads: 6
+parameters: 49391093
+steps: 16
+temperature: 0.64
+vocabulary: 279
+prefix_frames: 384

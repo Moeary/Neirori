@@ -1,0 +1,17 @@
+声笺 • AISHELL-3 参考音色
+原始录音由北京希尔贝壳科技有限公司（Beijing Shell Shell Technology Co., Ltd.）提供。
+OpenSLR 93  https://www.openslr.org/93/  ·  Apache License 2.0，全文见 LICENSE.txt。
+出处：Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang, Ming Li. AISHELL-3: A Multi-speaker Mandarin TTS Corpus and the Baselines.
+仅含来自 train/content.txt 的六段录音。文件名、原始编号、时长和 SHA-256 见 voices.json。
+本项目将原始 44.1 kHz 录音去除边缘静音、归一化响度、重采样为 24 kHz 单声道 PCM16，改用音色别名。
+卡片名称与风格描述为本项目自拟，非原说话人姓名或认可。请勿冒充他人。该许可只适用于上述语料。
+
+
+声笺 · 两段英语参考录音
+LibriTTS-R © Google LLC. Source: https://www.openslr.org/141/
+Yuma Koizumi et al., LibriTTS-R: A Restored Multi-Speaker Text-to-Speech Corpus, 2023.
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · See LIBRITTS-LICENSE.txt
+Both recordings are from train-clean-100. Original utterance IDs and hashes are in voices.json.
+Modified by trimming edge silence, normalizing loudness and encoding as 24 kHz mono PCM16.
+Names are aliases for navigation. No endorsement is implied.
+仅使用自己或获得授权的声音。音色卡仅用于演示语音合成，不代表原录音者身份或认可。

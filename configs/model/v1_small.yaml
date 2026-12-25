@@ -1,0 +1,10 @@
+tier: small
+width: 256
+text_layers: 4
+dit_layers: 8
+heads: 4
+parameters: 15235061
+steps: 4
+temperature: 0.5
+vocabulary: 279
+prefix_frames: 384

@@ -1,0 +1,1 @@
+{"root":"./models/","small":{"steps":4,"tau":0.5},"tiny":{"steps":4,"tau":0.4}}
